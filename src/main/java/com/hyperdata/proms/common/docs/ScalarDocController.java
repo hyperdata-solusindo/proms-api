@@ -141,7 +141,7 @@ public class ScalarDocController {
             + """
                       "
                       data-configuration='{
-                        "theme": "purple",
+                        "theme": "default",
                         "darkMode": true,
                         "layout": "modern",
                         "showSidebar": true
