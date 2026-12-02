@@ -8,7 +8,6 @@ public record StandupPolicyDto(
     boolean enabled,
     boolean reminderEnabled,
     LocalTime reminderTime,
-    LocalTime deadlineTime,
+    LocalTime deadlinTime,
     boolean blockingBanner) {
-
 }

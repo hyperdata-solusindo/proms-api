@@ -20,4 +20,6 @@ public interface UserClient {
     List<UserSummaryDto> findSummariesByIds(Collection<UUID> userIds);
 
     Map<String, UserSummaryDto> findUsersByEmails(Collection<String> emails);
+
+    List<UserSummaryDto> findActiveSummariesByTenantId(UUID tenantId);
 }

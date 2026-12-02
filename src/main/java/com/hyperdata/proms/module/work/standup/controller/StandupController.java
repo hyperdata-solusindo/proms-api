@@ -21,16 +21,32 @@ public class StandupController implements StandupApi {
     private final StandupService standupService;
 
     @Override
+    public RestResponse<StandupListResponse> getStandups() {
+        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
+        return RestResponse.ok(standupService.getStandups(currentUser),
+            Messages.get("standup.list.retrieved"));
+    }
+
+    @Override
     public RestResponse<StandupTodayResponse> getToday() {
         CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
-        return RestResponse.ok(standupService.getToday(currentUser), "Berhasil");
+        return RestResponse.ok(standupService.getToday(currentUser),
+            Messages.get("standup.today.retrieved"));
+    }
+
+    @Override
+    public RestResponse<List<StandupDetailResponse>> getMyStandups(LocalDate from, LocalDate to) {
+        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
+        return RestResponse.ok(standupService.getMyStandups(currentUser, from, to),
+            Messages.get("standup.mine.retrieved"));
     }
 
     @Override
     public RestResponse<StandupDetailResponse> createStandup(CreateStandupRequest request) {
         CreateStandupRequest.validator.validate(request).throwIfInvalid(ValidationException::new);
         CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
-        return RestResponse.created(standupService.createStandup(currentUser, request), "Standup terkirim");
+        return RestResponse.created(standupService.createStandup(currentUser, request),
+            Messages.get("standup.created.success"));
     }
 
     @Override
@@ -42,6 +58,6 @@ public class StandupController implements StandupApi {
         CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
         return RestResponse.ok(
             standupService.updateStandup(currentUser, standupId, ifMatch, request),
-            "Standup diperbarui");
+            Messages.get("standup.updated.success"));
     }
 }

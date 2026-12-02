@@ -7,7 +7,7 @@ import java.util.UUID;
 public record StandupReportSummaryDto(
     UUID id,
     UUID userId,
-    LocalDate reportDate,
+    LocalDate reporDate,
     Instant submittedAt,
     boolean isLate) {
 
