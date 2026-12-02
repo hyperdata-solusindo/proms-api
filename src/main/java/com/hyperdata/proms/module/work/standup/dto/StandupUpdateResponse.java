@@ -1,6 +1,6 @@
 package com.hyperdata.proms.module.work.standup.dto;
 
-import com.hyperdata.proms.module.pm.standup.entity.StandupReports;
+import com.hyperdata.proms.module.work.standup.entity.StandupReports;
 import java.util.UUID;
 
 public record StandupUpdateResponse(

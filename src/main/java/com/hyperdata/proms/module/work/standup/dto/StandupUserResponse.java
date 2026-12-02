@@ -1,4 +1,4 @@
-package com.hyperdata.proms.module.pm.standup.dto;
+package com.hyperdata.proms.module.work.standup.dto;
 
 import java.util.UUID;
 

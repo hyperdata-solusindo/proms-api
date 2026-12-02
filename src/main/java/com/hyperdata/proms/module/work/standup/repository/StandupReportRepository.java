@@ -1,6 +1,8 @@
 package com.hyperdata.proms.module.work.standup.repository;
 
 import com.hyperdata.proms.module.work.standup.entity.StandupReports;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -9,8 +11,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface StandupReportRepository
     extends
-        JpaRepository<StandupReports, UUID>,
-        JpaSpecificationExecutor<StandupReports> {
+    JpaRepository<StandupReports, UUID>,
+    JpaSpecificationExecutor<StandupReports> {
 
     @Query("""
             SELECT report FROM StandupReports report

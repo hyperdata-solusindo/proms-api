@@ -5,11 +5,7 @@ import com.hyperdata.proms.module.work.client.dto.StandupPolicyDto;
 import com.hyperdata.proms.module.work.client.dto.StandupReportSummaryDto;
 import com.hyperdata.proms.module.work.standup.entity.StandupReminderRuns;
 import com.hyperdata.proms.module.work.standup.entity.StandupReminderRunsId;
-import com.hyperdata.proms.module.work.standup.mapper.StandupMapper;
-import com.hyperdata.proms.module.work.standup.repository.StandupPoliciesRepository;
 import com.hyperdata.proms.module.work.standup.repository.StandupReminderRunsRepository;
-import com.hyperdata.proms.module.work.standup.repository.StandupReportRepository;
-import com.hyperdata.proms.module.work.standup.repository.spec.StandupSpecs;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,22 +18,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class StandupClientImpl implements StandupClient {
 
-    private final StandupPoliciesRepository standupPoliciesRepository;
-    private final StandupReportRepository standupReportRepository;
     private final StandupReminderRunsRepository standupReminderRunsRepository;
-    private final StandupMapper standupMapper;
 
     @Override
     public Optional<StandupPolicyDto> findPolicyByTenantId(UUID tenantId) {
         // TODO Auto-generated method stub
-        return standupPoliciesRepository.findById(tenantId).map(standupMapper::toPolicyDto);
+        return Optional.empty();
     }
 
     @Override
     public Optional<StandupReportSummaryDto> findUserReportOnDate(UUID tenantId, UUID userId, LocalDate localDate) {
         // TODO Auto-generated method stub
-        return standupReportRepository.findOne(StandupSpecs.userReportOnDate(tenantId, userId, localDate))
-            .map(standupMapper::toReportSummaryDto);
+        return Optional.empty();
     }
 
     @Override

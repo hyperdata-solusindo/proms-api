@@ -1,4 +1,5 @@
-package com.hyperdata.proms.module.work.standup.facade.dto;
+package com.hyperdata.proms.module.work.client.dto;
+
 import java.time.LocalTime;
 import java.util.UUID;
 
