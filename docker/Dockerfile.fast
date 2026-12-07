@@ -4,7 +4,7 @@
 # Single-Stage Minimal & Hardened JRE 21 Runtime for Pre-built Fast Deployments
 # (Layers are built & extracted by Maven / GitHub Actions runner beforehand)
 # ==============================================================================
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 
 WORKDIR /app
 
