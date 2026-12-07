@@ -44,7 +44,7 @@ public interface TaskApi {
             description = "BOARD_NOT_FOUND: filter boardId bukan board yang bisa diakses user",
             content = @Content(schema = @Schema(implementation = RestResponse.class)))
     })
-    @GetMapping("/me/tasks")
+    @GetMapping("/tasks/me")
     RestResponse<List<TaskListItemResponse>> getMyTasks(
         @ParameterObject
         @ModelAttribute
@@ -55,7 +55,7 @@ public interface TaskApi {
         description = "Jumlah task aktif saya per segmen (hari ini, terlambat, minggu ini, semua) untuk kartu Home. "
             + "Task di kolom done tidak dihitung.")
     @ApiResponse(responseCode = "200", description = "Ringkasan berhasil diambil")
-    @GetMapping("/me/tasks/summary")
+    @GetMapping("/tasks/me/summary")
     RestResponse<MyTaskSummaryResponse> getMyTaskSummary();
 
     @Operation(

@@ -3,7 +3,7 @@
 # ==============================================================================
 # Stage 1: Build & Extract Application Layers using Maven & Eclipse Temurin JDK 21
 # ==============================================================================
-FROM eclipse-temurin:21-jdk-alpine AS builder
+FROM eclipse-temurin:25-jdk-alpine AS builder
 
 WORKDIR /workspace
 
@@ -29,7 +29,7 @@ RUN ./mvnw clean package -DskipTests && \
 # ==============================================================================
 # Stage 2: Minimal & Hardened JRE 21 Runtime (Optimized Multi-Layer Caching)
 # ==============================================================================
-FROM eclipse-temurin:21-jre-alpine AS runner
+FROM eclipse-temurin:25-jre-alpine AS runner
 
 WORKDIR /app
 
