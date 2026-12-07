@@ -57,7 +57,7 @@ public interface StandupApi {
             description = "Tidak terautentikasi atau token tidak valid",
             content = @Content(schema = @Schema(implementation = RestResponse.class)))
     })
-    @GetMapping("/me/standup/today")
+    @GetMapping("/standups/me/today")
     RestResponse<StandupTodayResponse> getToday();
 
     @Operation(
