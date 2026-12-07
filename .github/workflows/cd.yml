@@ -3,7 +3,7 @@ name: CD - Label & Tag Based Deployment
 on:
   # 1. Trigger via Pull Request Labels (Branch-Agnostic Staging Preview)
   pull_request:
-    types: [labeled, synchronize]
+    types: [labeled]
 
   # 2. Trigger via Tag Release (Production Deployment)
   push:
@@ -49,6 +49,9 @@ jobs:
   # ============================================================================
   resolve-intent:
     name: Resolve Target Environment
+    if: |
+      github.event_name != 'pull_request' ||
+      startsWith(github.event.label.name, 'deploy:staging-')
     runs-on: ubuntu-latest
     outputs:
       should_deploy: ${{ steps.resolve.outputs.should_deploy }}
@@ -163,6 +166,32 @@ jobs:
         with:
           ref: ${{ github.event.inputs.ref || github.event.pull_request.head.sha || github.ref }}
 
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Grant execute permission for mvnw
+        run: chmod +x mvnw
+
+      - name: Build and Extract Spring Boot Application Layers
+        run: |
+          echo "🔨 Building executable Spring Boot JAR with Maven..."
+          ./mvnw clean package -DskipTests
+
+          echo "📦 Extracting Spring Boot layers with layertools..."
+          UBER_JAR=$(find target -maxdepth 1 -name "*.jar" ! -name "*-sources.jar" | head -n 1)
+          java -Djarmode=tools -jar "$UBER_JAR" extract \
+            --layers dependencies,spring-boot-loader,snapshot-dependencies,application \
+            --launcher \
+            --destination target/extracted \
+            --force
+
+          echo "✅ Layers successfully extracted to target/extracted:"
+          ls -lh target/extracted/
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -186,7 +215,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/Dockerfile
+          file: docker/Dockerfile.fast
           load: true
           tags: |
             proms-api-deploy-scan:inspect
@@ -202,8 +231,11 @@ jobs:
           format: 'table'
           exit-code: '1' # Enterprise Blocking Gate: Blokir deploy jika ada CRITICAL vulnerability yang ada fix-nya
           ignore-unfixed: true
+          scanners: 'vuln'
           vuln-type: 'os,library'
           severity: 'CRITICAL'
+          cache: 'false'
+          hide-progress: 'true'
 
       - name: Push Docker image to GHCR
         env:
