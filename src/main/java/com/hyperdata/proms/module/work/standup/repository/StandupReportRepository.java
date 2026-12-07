@@ -11,8 +11,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface StandupReportRepository
     extends
-    JpaRepository<StandupReports, UUID>,
-    JpaSpecificationExecutor<StandupReports> {
+        JpaRepository<StandupReports, UUID>,
+        JpaSpecificationExecutor<StandupReports> {
 
     @Query("""
             SELECT report FROM StandupReports report
