@@ -38,6 +38,7 @@ permissions:
   pull-requests: write
   issues: write
   checks: read
+  actions: write
 
 env:
   REGISTRY: ghcr.io
