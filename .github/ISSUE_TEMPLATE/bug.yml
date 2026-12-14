@@ -1,0 +1,42 @@
+name: Bug Report
+description: Laporkan bug atau ketidaksesuaian perilaku sistem
+title: "[Domain:Module] Fix "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context / Problem
+      description: Jelaskan dampak bug dan environment tempat bug terjadi.
+      value: |
+        **Business Outcome:** Memperbaiki perilaku sistem agar sesuai spesifikasi.
+
+        **Environment:** dev / staging / prod
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce
+      value: |
+        1. 
+        2. 
+        **Expected Behavior:** 
+        **Actual Behavior:** (sertakan log / `X-Trace-Id`)
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      value: |
+        - [ ] Given ..., When ..., Then ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: Verification & DoD
+      options:
+        - label: Regression test ditambahkan dan lulus
+        - label: "`./mvnw spotless:check` dan `./mvnw test -Dtest=\"*ArchitectureTest*\"` lulus"

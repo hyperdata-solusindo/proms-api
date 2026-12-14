@@ -1,0 +1,62 @@
+name: Feature / Story
+description: Buat issue baru untuk fitur atau endpoint API sesuai standar enterprise
+title: "[Domain:Module] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context / Problem
+      description: Jelaskan Business Outcome, latar belakang masalah, dan referensi (Epic/Kontrak API/PRD).
+      value: |
+        **Business Outcome:** 
+
+        Referensi: 
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope (In-Scope & Out-of-Scope)
+      value: |
+        ### In-Scope
+        - 
+
+        ### Out-of-Scope
+        - 
+    validations:
+      required: true
+  - type: textarea
+    id: tech_spec
+    attributes:
+      label: Technical Specification
+      value: |
+        - **Domain / Module**: `com.hyperdata.proms.module.`
+        - **API Endpoints**: 
+        - **Database / Liquibase**: 
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      value: |
+        - **Blocked by**: —
+        - **Blocks**: —
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Gunakan format BDD (Given / When / Then).
+      value: |
+        - [ ] Given ..., When ..., Then ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: Verification & DoD
+      options:
+        - label: Unit & controller test (`standaloneSetup`, BDD `@DisplayName`) lulus
+        - label: "`./mvnw spotless:check` dan `./mvnw test -Dtest=\"*ArchitectureTest*\"` lulus"
+        - label: OpenAPI / Scalar `@Tag`, `@Operation`, dan `@Schema` lengkap

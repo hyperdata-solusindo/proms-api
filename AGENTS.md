@@ -89,6 +89,7 @@ Read the specific rule file before implementing features in that domain:
 - [14. Security & Multi-tenancy Standards](docs/rules/14-security-and-multi-tenancy.md)
 - [15. CI/CD, Container Hardening & Deployment Standards](docs/rules/15-ci-cd-and-deployment-standards.md)
 - [16. Zero Magic Strings, Domain Constants & Messages](docs/rules/16-zero-magic-strings-and-domain-constants.md)
+- [17. GitHub Issue Governance & Enterprise Standards](docs/rules/17-issue-governance.md)
 
 ---
 
