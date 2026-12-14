@@ -26,7 +26,8 @@ public class ChatChannelController implements ChatChannelApi {
     @Override
     public RestResponse<List<ChannelResponse>> listChannels() {
         CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
-        return RestResponse.ok(chatChannelService.listChannels(currentUser.activeTenantId()));
+        return RestResponse.ok(
+            chatChannelService.listChannels(currentUser.activeTenantId(), currentUser.userId()));
     }
 
     @Override
@@ -50,5 +51,29 @@ public class ChatChannelController implements ChatChannelApi {
         CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
         return RestResponse.ok(
             chatChannelService.listChannelMembers(currentUser.activeTenantId(), channelId));
+    }
+
+    @Override
+    public RestResponse<Void> markAsRead(UUID channelId) {
+        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
+        chatChannelService.markAsRead(
+            currentUser.activeTenantId(), currentUser.userId(), channelId);
+        return RestResponse.ok(null);
+    }
+
+    @Override
+    public RestResponse<Void> hideChannel(UUID channelId) {
+        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
+        chatChannelService.hideChannel(
+            currentUser.activeTenantId(), currentUser.userId(), channelId);
+        return RestResponse.ok(null);
+    }
+
+    @Override
+    public RestResponse<Void> clearChannel(UUID channelId) {
+        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
+        chatChannelService.clearChannel(
+            currentUser.activeTenantId(), currentUser.userId(), channelId);
+        return RestResponse.ok(null);
     }
 }

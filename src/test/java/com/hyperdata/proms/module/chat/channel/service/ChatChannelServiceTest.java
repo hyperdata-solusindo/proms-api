@@ -73,9 +73,9 @@ class ChatChannelServiceTest {
             .updatedAt(Instant.now())
             .build();
 
-        when(channelRepository.findActiveChannelsByTenantId(tenantId)).thenReturn(List.of(channel));
+        when(channelRepository.findVisibleChannelsForUser(tenantId, userId)).thenReturn(List.of(channel));
 
-        List<ChannelResponse> result = service.listChannels(tenantId);
+        List<ChannelResponse> result = service.listChannels(tenantId, userId);
 
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().name()).isEqualTo("general");
@@ -175,5 +175,77 @@ class ChatChannelServiceTest {
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().name()).isEqualTo("Alex Rivera");
         assertThat(result.getFirst().email()).isEqualTo("alex@example.com");
+    }
+
+    @Test
+    @DisplayName("Given active membership, When markAsRead is called, Then updates lastReadAt and saves")
+    void markAsRead_activeMembership_updatesLastReadAt() {
+        UUID channelId = UUID.randomUUID();
+        ChatChannelMember member = ChatChannelMember.builder()
+            .id(UUID.randomUUID())
+            .tenantId(tenantId)
+            .channelId(channelId)
+            .userId(userId)
+            .build();
+
+        when(memberRepository.findActiveMembership(channelId, userId, tenantId))
+            .thenReturn(Optional.of(member));
+
+        service.markAsRead(tenantId, userId, channelId);
+
+        assertThat(member.getLastReadAt()).isNotNull();
+        verify(memberRepository).save(member);
+    }
+
+    @Test
+    @DisplayName("Given active membership, When hideChannel is called, Then updates hiddenAt and saves")
+    void hideChannel_activeMembership_updatesHiddenAt() {
+        UUID channelId = UUID.randomUUID();
+        ChatChannelMember member = ChatChannelMember.builder()
+            .id(UUID.randomUUID())
+            .tenantId(tenantId)
+            .channelId(channelId)
+            .userId(userId)
+            .build();
+
+        when(memberRepository.findActiveMembership(channelId, userId, tenantId))
+            .thenReturn(Optional.of(member));
+
+        service.hideChannel(tenantId, userId, channelId);
+
+        assertThat(member.getHiddenAt()).isNotNull();
+        verify(memberRepository).save(member);
+    }
+
+    @Test
+    @DisplayName("Given active membership, When clearChannel is called, Then updates clearedAt and saves")
+    void clearChannel_activeMembership_updatesClearedAt() {
+        UUID channelId = UUID.randomUUID();
+        ChatChannelMember member = ChatChannelMember.builder()
+            .id(UUID.randomUUID())
+            .tenantId(tenantId)
+            .channelId(channelId)
+            .userId(userId)
+            .build();
+
+        when(memberRepository.findActiveMembership(channelId, userId, tenantId))
+            .thenReturn(Optional.of(member));
+
+        service.clearChannel(tenantId, userId, channelId);
+
+        assertThat(member.getClearedAt()).isNotNull();
+        verify(memberRepository).save(member);
+    }
+
+    @Test
+    @DisplayName("Given non-member or cross-tenant user, When markAsRead is called, Then throws ResourceNotFoundException")
+    void markAsRead_notMember_throwsNotFound() {
+        UUID channelId = UUID.randomUUID();
+        when(memberRepository.findActiveMembership(channelId, userId, tenantId))
+            .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.markAsRead(tenantId, userId, channelId))
+            .isInstanceOf(ResourceNotFoundException.class);
+        verify(memberRepository, never()).save(any());
     }
 }

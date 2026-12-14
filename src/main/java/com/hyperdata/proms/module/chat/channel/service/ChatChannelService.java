@@ -17,6 +17,7 @@ import com.hyperdata.proms.module.chat.channel.repository.ChatChannelMemberRepos
 import com.hyperdata.proms.module.chat.channel.repository.ChatChannelRepository;
 import com.hyperdata.proms.module.workspace.client.contract.WorkspaceMemberClient;
 import com.hyperdata.proms.module.workspace.client.dto.WorkspaceMemberDto;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -38,8 +39,8 @@ public class ChatChannelService {
     private final ChatChannelMapper mapper;
 
     @Transactional(readOnly = true)
-    public List<ChannelResponse> listChannels(UUID tenantId) {
-        return channelRepository.findActiveChannelsByTenantId(tenantId)
+    public List<ChannelResponse> listChannels(UUID tenantId, UUID userId) {
+        return channelRepository.findVisibleChannelsForUser(tenantId, userId)
             .stream()
             .map(mapper::toResponse)
             .toList();
@@ -136,6 +137,32 @@ public class ChatChannelService {
         }
 
         return mapper.toResponse(saved);
+    }
+
+    @Transactional
+    public void markAsRead(UUID tenantId, UUID userId, UUID channelId) {
+        ChatChannelMember member = findActiveMembershipOrThrow(tenantId, userId, channelId);
+        member.setLastReadAt(Instant.now());
+        memberRepository.save(member);
+    }
+
+    @Transactional
+    public void hideChannel(UUID tenantId, UUID userId, UUID channelId) {
+        ChatChannelMember member = findActiveMembershipOrThrow(tenantId, userId, channelId);
+        member.setHiddenAt(Instant.now());
+        memberRepository.save(member);
+    }
+
+    @Transactional
+    public void clearChannel(UUID tenantId, UUID userId, UUID channelId) {
+        ChatChannelMember member = findActiveMembershipOrThrow(tenantId, userId, channelId);
+        member.setClearedAt(Instant.now());
+        memberRepository.save(member);
+    }
+
+    private ChatChannelMember findActiveMembershipOrThrow(UUID tenantId, UUID userId, UUID channelId) {
+        return memberRepository.findActiveMembership(channelId, userId, tenantId)
+            .orElseThrow(() -> new ResourceNotFoundException("ChatChannelMember", channelId));
     }
 
     private String toSlug(String name) {

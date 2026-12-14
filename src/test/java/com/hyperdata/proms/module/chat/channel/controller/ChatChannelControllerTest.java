@@ -86,7 +86,7 @@ class ChatChannelControllerTest {
             Instant.now(),
             Instant.now());
 
-        when(chatChannelService.listChannels(tenantId)).thenReturn(List.of(channel));
+        when(chatChannelService.listChannels(tenantId, userId)).thenReturn(List.of(channel));
 
         mockMvc.perform(get("/api/v1/chat/channels"))
             .andExpect(status().isOk())
@@ -181,5 +181,35 @@ class ChatChannelControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.data[0].name").value("Alex Rivera"));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/chat/channels/{channelId}/read returns 200")
+    void markAsRead_returns200() throws Exception {
+        UUID channelId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/v1/chat/channels/{channelId}/read", channelId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/chat/channels/{channelId}/hide returns 200")
+    void hideChannel_returns200() throws Exception {
+        UUID channelId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/v1/chat/channels/{channelId}/hide", channelId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/chat/channels/{channelId}/clear returns 200")
+    void clearChannel_returns200() throws Exception {
+        UUID channelId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/v1/chat/channels/{channelId}/clear", channelId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
     }
 }
