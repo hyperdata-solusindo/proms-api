@@ -63,4 +63,37 @@ public interface ChatChannelApi {
     RestResponse<List<ChannelMemberResponse>> listChannelMembers(
         @Parameter(description = "Channel ID") @PathVariable
         UUID channelId);
+
+    @Operation(summary = "Mark all messages in a chat channel as read for the current user")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Channel marked as read"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+        @ApiResponse(responseCode = "404", description = "Channel membership not found")
+    })
+    @PostMapping("/channels/{channelId}/read")
+    RestResponse<Void> markAsRead(
+        @Parameter(description = "Channel ID") @PathVariable
+        UUID channelId);
+
+    @Operation(summary = "Hide a chat channel from the current user's channel list")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Channel hidden successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+        @ApiResponse(responseCode = "404", description = "Channel membership not found")
+    })
+    @PostMapping("/channels/{channelId}/hide")
+    RestResponse<Void> hideChannel(
+        @Parameter(description = "Channel ID") @PathVariable
+        UUID channelId);
+
+    @Operation(summary = "Clear chat history in a channel for the current user")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Channel history cleared"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized"),
+        @ApiResponse(responseCode = "404", description = "Channel membership not found")
+    })
+    @PostMapping("/channels/{channelId}/clear")
+    RestResponse<Void> clearChannel(
+        @Parameter(description = "Channel ID") @PathVariable
+        UUID channelId);
 }

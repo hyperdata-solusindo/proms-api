@@ -16,10 +16,21 @@ public interface ChatChannelRepository extends JpaRepository<ChatChannel, UUID> 
         SELECT c FROM ChatChannel c
         WHERE c.tenantId = :tenantId
           AND c.deletedAt IS NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM ChatChannelMember m
+              WHERE m.channelId = c.id
+                AND m.tenantId = :tenantId
+                AND m.userId = :userId
+                AND m.deletedAt IS NULL
+                AND m.hiddenAt IS NOT NULL
+          )
         ORDER BY c.isDefault DESC, c.createdAt ASC
         """)
-    List<ChatChannel> findActiveChannelsByTenantId(@Param("tenantId")
-    UUID tenantId);
+    List<ChatChannel> findVisibleChannelsForUser(
+        @Param("tenantId")
+        UUID tenantId,
+        @Param("userId")
+        UUID userId);
 
     @Query("""
         SELECT c FROM ChatChannel c
