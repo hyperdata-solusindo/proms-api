@@ -7,6 +7,7 @@ import com.hyperdata.proms.common.util.Lookups;
 import com.hyperdata.proms.common.util.Messages;
 import com.hyperdata.proms.module.work.board.constant.BoardMemberRole;
 import com.hyperdata.proms.module.work.board.constant.BoardStatus;
+import com.hyperdata.proms.module.work.board.dto.BoardMemberRoleDto;
 import com.hyperdata.proms.module.work.board.entity.Board;
 import com.hyperdata.proms.module.work.board.entity.BoardColumn;
 import com.hyperdata.proms.module.work.board.entity.BoardMember;
@@ -18,6 +19,8 @@ import com.hyperdata.proms.module.work.client.contract.BoardClient;
 import com.hyperdata.proms.module.work.client.dto.BoardPermissionDto;
 import com.hyperdata.proms.module.work.client.dto.BoardSummaryDto;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -92,6 +95,46 @@ public class BoardClientImpl implements BoardClient {
     public Optional<BoardSummaryDto> findById(UUID boardId) {
         return boardRepository.findActiveById(boardId)
             .map(b -> new BoardSummaryDto(b.getId(), b.getKey(), b.getName(), b.getStatus()));
+    }
+
+    @Override
+    public List<BoardSummaryDto> findByIds(Collection<UUID> boardIds) {
+        if (boardIds == null || boardIds.isEmpty()) {
+            return List.of();
+        }
+        return boardRepository.findActiveByIds(boardIds)
+            .stream()
+            .map(b -> new BoardSummaryDto(b.getId(), b.getKey(), b.getName(), b.getStatus()))
+            .toList();
+    }
+
+    @Override
+    public Map<UUID, BoardPermissionDto> getPermissions(Collection<UUID> boardIds, UUID userId) {
+        if (boardIds == null || boardIds.isEmpty() || userId == null) {
+            return Map.of();
+        }
+        List<Board> boards = boardRepository.findActiveByIds(boardIds);
+        if (boards.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, String> memberRoles = Lookups.toMap(
+            boardMemberRepository.findRolesByUserAndBoardIds(userId, boardIds),
+            BoardMemberRoleDto::boardId,
+            BoardMemberRoleDto::role);
+
+        Map<UUID, BoardPermissionDto> permissions = new HashMap<>();
+        for (Board board : boards) {
+            boolean isOwner = userId.equals(board.getOwnerId());
+            String memberRole = memberRoles.get(board.getId());
+            if (!isOwner && memberRole == null) {
+                continue;
+            }
+            String role = memberRole != null ? memberRole : BoardMemberRole.OWNER;
+            permissions.put(
+                board.getId(),
+                new BoardPermissionDto(board.getId(), userId, role, isOwner, board.getStatus()));
+        }
+        return permissions;
     }
 
     @Override

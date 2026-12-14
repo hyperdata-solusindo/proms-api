@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
 import com.hyperdata.proms.common.exception.BusinessException;
+import com.hyperdata.proms.module.work.board.constant.BoardMemberRole;
 import com.hyperdata.proms.module.work.board.constant.BoardStatus;
 import com.hyperdata.proms.module.work.board.entity.Board;
 import com.hyperdata.proms.module.work.board.entity.BoardMember;
@@ -12,8 +13,12 @@ import com.hyperdata.proms.module.work.board.repository.BoardColumnRepository;
 import com.hyperdata.proms.module.work.board.repository.BoardMemberRepository;
 import com.hyperdata.proms.module.work.board.repository.BoardRepository;
 import com.hyperdata.proms.module.work.board.repository.WorkstreamRepository;
+import com.hyperdata.proms.module.work.board.dto.BoardMemberRoleDto;
+import com.hyperdata.proms.module.work.client.dto.BoardPermissionDto;
 import com.hyperdata.proms.module.work.client.dto.BoardSummaryDto;
 import com.hyperdata.proms.module.work.client.impl.BoardClientImpl;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -102,5 +107,61 @@ class BoardClientImplTest {
 
         assertThatThrownBy(() -> boardClient.validateForTaskCreation(boardId, null, columnId))
             .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    @DisplayName("GIVEN empty or null boardIds WHEN findByIds THEN returns empty list")
+    void givenEmptyOrNullBoardIds_whenFindByIds_thenReturnsEmptyList() {
+        assertThat(boardClient.findByIds(null)).isEmpty();
+        assertThat(boardClient.findByIds(List.of())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("GIVEN active boards WHEN findByIds THEN returns mapped BoardSummaryDto list")
+    void givenActiveBoards_whenFindByIds_thenReturnsSummaryList() {
+        UUID boardId = UUID.randomUUID();
+        Board board = new Board();
+        board.setId(boardId);
+        board.setKey("PRJ");
+        board.setName("Project Alpha");
+        board.setStatus("active");
+
+        given(boardRepository.findActiveByIds(List.of(boardId))).willReturn(List.of(board));
+
+        List<BoardSummaryDto> result = boardClient.findByIds(List.of(boardId));
+
+        assertThat(result).hasSize(1);
+        assertThat(result.getFirst().id()).isEqualTo(boardId);
+        assertThat(result.getFirst().key()).isEqualTo("PRJ");
+    }
+
+    @Test
+    @DisplayName("GIVEN owner and member boards WHEN getPermissions THEN returns batch permission map")
+    void givenOwnerAndMemberBoards_whenGetPermissions_thenReturnsBatchPermissionMap() {
+        UUID userId = UUID.randomUUID();
+        UUID ownedBoardId = UUID.randomUUID();
+        UUID memberBoardId = UUID.randomUUID();
+
+        Board ownedBoard = new Board();
+        ownedBoard.setId(ownedBoardId);
+        ownedBoard.setOwnerId(userId);
+        ownedBoard.setStatus("active");
+
+        Board memberBoard = new Board();
+        memberBoard.setId(memberBoardId);
+        memberBoard.setOwnerId(UUID.randomUUID());
+        memberBoard.setStatus("active");
+
+        given(boardRepository.findActiveByIds(List.of(ownedBoardId, memberBoardId)))
+            .willReturn(List.of(ownedBoard, memberBoard));
+        given(boardMemberRepository.findRolesByUserAndBoardIds(userId, List.of(ownedBoardId, memberBoardId)))
+            .willReturn(List.of(new BoardMemberRoleDto(memberBoardId, BoardMemberRole.MEMBER)));
+
+        Map<UUID, BoardPermissionDto> permissions = boardClient.getPermissions(
+            List.of(ownedBoardId, memberBoardId), userId);
+
+        assertThat(permissions).containsOnlyKeys(ownedBoardId, memberBoardId);
+        assertThat(permissions.get(ownedBoardId).isOwner()).isTrue();
+        assertThat(permissions.get(memberBoardId).role()).isEqualTo(BoardMemberRole.MEMBER);
     }
 }

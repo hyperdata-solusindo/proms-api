@@ -4,9 +4,11 @@ import com.hyperdata.proms.common.response.PageResponse;
 import com.hyperdata.proms.module.work.client.dto.BoardTaskFilterDto;
 import com.hyperdata.proms.module.work.client.dto.CreateTaskCommand;
 import com.hyperdata.proms.module.work.client.dto.TaskCreatedDto;
-import com.hyperdata.proms.module.work.client.dto.TaskSummaryDto;
 import com.hyperdata.proms.module.work.client.dto.TaskMetricsDto;
+import com.hyperdata.proms.module.work.client.dto.TaskRefDto;
+import com.hyperdata.proms.module.work.client.dto.TaskSummaryDto;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -21,4 +23,6 @@ public interface TaskClient {
     Map<UUID, Long> getColumnTaskCounts(UUID boardId);
 
     void unassignUserFromBoardTasks(UUID boardId, UUID userId);
+
+    List<TaskRefDto> findRefsByIds(Collection<UUID> taskIds);
 }
