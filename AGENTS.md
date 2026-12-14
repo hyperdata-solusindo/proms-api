@@ -126,6 +126,7 @@ gh pr create --template .github/pull_request_template.md
 
 Before finishing any task, every AI Agent MUST verify:
 - [ ] Branch Hygiene: Changes developed in dedicated feature/fix branch (`feat/*`, `fix/*`, `refactor/*`, `chore/*`), NEVER directly on `main` or `dev`.
+- [ ] Commit & PR Convention: Use Conventional Commits (`<type>(<scope>): <summary> (#<issue>)`) with `Refs: #<epic>` / `Closes: #<issue>` in commit/PR body; prefer Squash Merge for linear history.
 - [ ] Code is placed in `module.<domain>.<feature>/` or `common/`.
 - [ ] DTOs are Java 21 `record`.
 - [ ] Entity uses Lombok `@Getter`, `@Setter`, `@NoArgsConstructor`, NOT `@Data`, and UUID business entities use `@UuidGenerator(style = UuidGenerator.Style.VERSION_7)` with `@PrePersist`/`@PreUpdate` lifecycle auditing.

@@ -1,6 +1,11 @@
 ## Ringkasan Perubahan
 <!-- Jelaskan secara singkat tujuan PR ini, fitur baru yang ditambahkan, atau bug yang diperbaiki -->
 
+## Issue Linking
+<!-- Gunakan format Conventional Commits pada judul PR: <type>(<scope>): <ringkasan> (#<issue>) -->
+Refs: #
+Closes: #
+
 ## Tipe Perubahan
 - [ ] `feat`: Fitur baru
 - [ ] `fix`: Perbaikan bug
