@@ -1,3 +1,6 @@
+## 0. Pre-Check Existing Schema
+Before designing or creating any new Liquibase table or column migration, **MUST** inspect `src/main/resources/db/changelog/changes/` (especially `04-proms-tables.sql`) to verify whether the table or columns already exist.
+
 To prevent Liquibase's SQL parser from breaking statements prematurely:
 - **MUST** append `splitStatements:false` to the changeset header.
 - If the rollback block also contains procedural SQL (such as `DO $$ ... $$`), **MUST** also append `rollbackSplitStatements:false`:
