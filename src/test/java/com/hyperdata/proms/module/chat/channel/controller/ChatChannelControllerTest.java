@@ -90,7 +90,7 @@ class ChatChannelControllerTest {
 
         mockMvc.perform(get("/api/v1/chat/channels"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.statusCode").value(200))
             .andExpect(jsonPath("$.data[0].name").value("general"));
     }
 
@@ -122,7 +122,7 @@ class ChatChannelControllerTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.statusCode").value(200))
             .andExpect(jsonPath("$.data.slug").value("engineering"));
     }
 
@@ -155,7 +155,7 @@ class ChatChannelControllerTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.statusCode").value(200))
             .andExpect(jsonPath("$.data.type").value(ChatChannelType.DIRECT_MESSAGE));
     }
 
@@ -179,7 +179,7 @@ class ChatChannelControllerTest {
 
         mockMvc.perform(get("/api/v1/chat/channels/{channelId}/members", channelId))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.statusCode").value(200))
             .andExpect(jsonPath("$.data[0].name").value("Alex Rivera"));
     }
 
@@ -190,7 +190,7 @@ class ChatChannelControllerTest {
 
         mockMvc.perform(post("/api/v1/chat/channels/{channelId}/read", channelId))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true));
+            .andExpect(jsonPath("$.statusCode").value(200));
     }
 
     @Test
@@ -200,7 +200,7 @@ class ChatChannelControllerTest {
 
         mockMvc.perform(post("/api/v1/chat/channels/{channelId}/hide", channelId))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true));
+            .andExpect(jsonPath("$.statusCode").value(200));
     }
 
     @Test
@@ -210,6 +210,6 @@ class ChatChannelControllerTest {
 
         mockMvc.perform(post("/api/v1/chat/channels/{channelId}/clear", channelId))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true));
+            .andExpect(jsonPath("$.statusCode").value(200));
     }
 }

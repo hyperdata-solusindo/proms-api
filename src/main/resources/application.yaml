@@ -184,3 +184,12 @@ logging:
     org.springframework.web: INFO
     org.springframework.security: INFO
     liquibase: INFO
+
+# ===================================================================
+# File Storage (Driver-based via .env)
+# ===================================================================
+app:
+  storage:
+    driver: ${STORAGE_DRIVER:local}
+    local-path: ${STORAGE_LOCAL_PATH:./uploads}
+    max-size-bytes: ${STORAGE_MAX_SIZE_BYTES:26214400}
