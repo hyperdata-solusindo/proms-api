@@ -1,4 +1,4 @@
-package com.hyperdata.proms.integrations.identity.auth;
+package com.hyperdata.proms.integrations.identity;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
