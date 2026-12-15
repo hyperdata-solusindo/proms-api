@@ -9,6 +9,7 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(name = "checklist_items", schema = "proms")
@@ -18,6 +19,7 @@ import lombok.Setter;
 public class ChecklistItem {
 
     @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
 
     @Column(name = "tenant_id", nullable = false)

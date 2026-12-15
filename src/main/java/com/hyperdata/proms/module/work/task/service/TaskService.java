@@ -18,6 +18,7 @@ import com.hyperdata.proms.module.work.board.constant.BoardStatus;
 import com.hyperdata.proms.module.work.client.contract.BoardClient;
 import com.hyperdata.proms.module.work.client.dto.BoardPermissionDto;
 import com.hyperdata.proms.module.work.client.dto.BoardSummaryDto;
+import com.hyperdata.proms.module.work.client.dto.BoardTaskCreationContextDto;
 import com.hyperdata.proms.module.work.client.dto.TaskAssigneeRefDto;
 import com.hyperdata.proms.module.work.client.dto.TaskSubtaskCountDto;
 import com.hyperdata.proms.module.work.client.dto.TaskUserDto;
@@ -29,7 +30,10 @@ import com.hyperdata.proms.module.work.task.constant.TaskDueFilter;
 import com.hyperdata.proms.module.work.task.constant.TaskErrorCode;
 import com.hyperdata.proms.module.work.task.constant.TaskKeyFormat;
 import com.hyperdata.proms.module.work.task.constant.TaskLimits;
+import com.hyperdata.proms.module.work.task.constant.TaskPriority;
 import com.hyperdata.proms.module.work.task.constant.TaskStatusFilter;
+import com.hyperdata.proms.module.work.task.dto.BoardTasksFilter;
+import com.hyperdata.proms.module.work.task.dto.CreateTaskRequest;
 import com.hyperdata.proms.module.work.task.dto.MoveTaskRequest;
 import com.hyperdata.proms.module.work.task.dto.MyTaskFilter;
 import com.hyperdata.proms.module.work.task.dto.MyTaskSummaryResponse;
@@ -158,6 +162,148 @@ public class TaskService {
             ? encodeCursor(CURSOR_OFFSET_TEMPLATE, (long) offset + items.size())
             : null;
         return new TaskCursorResponse<>(items, nextCursor);
+    }
+
+    /** API-14 {@code GET /tasks}: daftar task aktif pada board dengan filter dan cursor pagination. */
+    public TaskCursorResponse<TaskListItemResponse> getBoardTasks(CurrentUser currentUser, BoardTasksFilter filter) {
+        UUID boardId = filter.boardId();
+        UUID userId = currentUser.userId();
+        BoardPermissionDto permission = boardClient.getPermission(boardId, userId)
+            .orElseThrow(() -> new ResourceNotFoundException("Board", boardId));
+
+        Map<UUID, String> columnCategories = boardClient.getColumnCategories(List.of(boardId));
+        LocalDate today = tenantToday(currentUser.activeTenantId());
+
+        Specification<Task> spec = Specification.where(TaskSpec.inBoards(List.of(boardId)))
+            .and(TaskSpec.isActive())
+            .and(TaskSpec.topLevel());
+
+        if (BoardMemberRole.GUEST.equalsIgnoreCase(permission.role())) {
+            spec = spec.and(TaskSpec.sharedWithClient());
+        }
+        if (filter.q() != null && !filter.q().isBlank()) {
+            spec = spec.and(TaskSpec.keywordMatches(filter.q().trim()));
+        }
+        if (filter.workstreamId() != null) {
+            spec = spec.and(TaskSpec.inWorkstream(filter.workstreamId()));
+        }
+        if (filter.assigneeId() != null) {
+            spec = spec.and(TaskSpec.assignedTo(filter.assigneeId()));
+        }
+        if (filter.priority() != null && !filter.priority().isBlank()) {
+            spec = spec.and(TaskSpec.hasPriority(filter.priority()));
+        }
+        if (Boolean.TRUE.equals(filter.overdue())) {
+            Set<UUID> doneCols = columnCategories.entrySet()
+                .stream()
+                .filter(e -> TaskCategory.DONE.equals(e.getValue()))
+                .map(Map.Entry::getKey)
+                .collect(java.util.stream.Collectors.toSet());
+            spec = spec.and(TaskSpec.dueBefore(today));
+            if (!doneCols.isEmpty()) {
+                spec = spec.and(TaskSpec.notInColumns(doneCols));
+            }
+        }
+
+        int limit = filter.limit() != null
+            ? Math.min(filter.limit(), TaskLimits.BOARD_TASKS_MAX_PAGE_SIZE)
+            : TaskLimits.BOARD_TASKS_DEFAULT_PAGE_SIZE;
+        int offset = decodeCursorNumber(filter.cursor(), CURSOR_OFFSET).map(Long::intValue).orElse(0);
+        PageRequest pageable = PageRequest.of(
+            offset / limit,
+            limit,
+            Sort.by(Sort.Order.asc("columnId"), Sort.Order.asc("position"), Sort.Order.asc("id")));
+        Page<Task> page = taskRepository.findAll(spec, pageable);
+
+        List<TaskListItemResponse> items = toListItems(page.getContent(), columnCategories, today);
+        String nextCursor = page.hasNext()
+            ? encodeCursor(CURSOR_OFFSET_TEMPLATE, (long) offset + items.size())
+            : null;
+        return new TaskCursorResponse<>(items, nextCursor);
+    }
+
+    /** API-19 {@code POST /tasks}: membuat task baru pada board beserta assignees, checklists, dan subtasks. */
+    @Transactional
+    public TaskDetailResponse createTask(
+        CurrentUser currentUser,
+        String idempotencyKey,
+        CreateTaskRequest request) {
+        UUID tenantId = currentUser.activeTenantId();
+        UUID userId = currentUser.userId();
+
+        BoardTaskCreationContextDto ctx = boardClient.resolveTaskCreationContext(
+            request.boardId(), userId, request.workstreamId(), request.columnId());
+
+        if (request.assigneeIds() != null && !request.assigneeIds().isEmpty()) {
+            Set<UUID> memberIds = boardClient.findMemberUserIds(request.boardId());
+            boolean hasInvalidAssignee = request.assigneeIds().stream().anyMatch(id -> !memberIds.contains(id));
+            if (hasInvalidAssignee) {
+                throw new BusinessException(
+                    "VALIDATION",
+                    "Assignee bukan anggota board",
+                    org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY);
+            }
+        }
+
+        Task task = new Task();
+        task.setTenantId(tenantId);
+        task.setBoardId(request.boardId());
+        task.setWorkstreamId(request.workstreamId());
+        task.setColumnId(ctx.columnId());
+        task.setMilestoneId(request.milestoneId());
+        task.setTitle(request.title().trim());
+        task.setPriority(request.priority() != null ? request.priority() : TaskPriority.MEDIUM);
+        task.setDueDate(request.dueDate());
+        task.setPosition(TaskLimits.DEFAULT_POSITION);
+        task.setCreatedBy(userId);
+
+        Task saved = taskRepository.saveAndFlush(task);
+        entityManager.refresh(saved);
+
+        if (request.assigneeIds() != null && !request.assigneeIds().isEmpty()) {
+            List<TaskAssignees> assignees = request.assigneeIds()
+                .stream()
+                .distinct()
+                .map(assigneeId -> newAssignee(saved, assigneeId))
+                .toList();
+            taskAssigneeRepository.saveAll(assignees);
+        }
+
+        if (request.checklists() != null && !request.checklists().isEmpty()) {
+            List<ChecklistItem> items = new ArrayList<>();
+            for (int i = 0; i < request.checklists().size(); i++) {
+                CreateTaskRequest.ChecklistItemInput input = request.checklists().get(i);
+                ChecklistItem item = new ChecklistItem();
+                item.setTenantId(tenantId);
+                item.setTaskId(saved.getId());
+                item.setTitle(input.title().trim());
+                item.setDone(Boolean.TRUE.equals(input.isDone()));
+                item.setPosition(i);
+                items.add(item);
+            }
+            checklistItemRepository.saveAll(items);
+        }
+
+        if (request.subtasks() != null && !request.subtasks().isEmpty()) {
+            List<Task> subtasks = new ArrayList<>();
+            for (int i = 0; i < request.subtasks().size(); i++) {
+                CreateTaskRequest.SubtaskInput input = request.subtasks().get(i);
+                Task sub = new Task();
+                sub.setTenantId(tenantId);
+                sub.setBoardId(request.boardId());
+                sub.setWorkstreamId(request.workstreamId());
+                sub.setColumnId(ctx.columnId());
+                sub.setParentId(saved.getId());
+                sub.setTitle(input.title().trim());
+                sub.setPriority(TaskPriority.MEDIUM);
+                sub.setPosition(TaskLimits.DEFAULT_POSITION + i);
+                sub.setCreatedBy(userId);
+                subtasks.add(sub);
+            }
+            taskRepository.saveAll(subtasks);
+        }
+
+        return getTaskDetail(saved.getId(), currentUser);
     }
 
     /** Kartu Home: jumlah task aktif saya per segmen jatuh tempo (task di kolom done tidak dihitung). */

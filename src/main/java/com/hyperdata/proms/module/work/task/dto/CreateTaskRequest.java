@@ -14,6 +14,12 @@ import java.util.UUID;
 @Schema(description = "Payload pembuatan task baru (stepper New Task / Quick add)")
 public record CreateTaskRequest(
     @Schema(
+        description = "UUID board tujuan",
+        example = "0193a1f2-7c4e-7b8a-9d10-2f3e4a5b6c70",
+        requiredMode = Schema.RequiredMode.REQUIRED)
+    UUID boardId,
+
+    @Schema(
         description = "Judul task",
         example = "Ganti kabel sensor",
         maxLength = TaskLimits.TITLE_MAX_LENGTH,
@@ -62,9 +68,9 @@ public record CreateTaskRequest(
             description = "Teks item checklist",
             example = "Kalibrasi sensor",
             requiredMode = Schema.RequiredMode.REQUIRED)
-        String text,
+        String title,
         @Schema(description = "Status selesai", example = "false")
-        Boolean done) {
+        Boolean isDone) {
     }
 
     @Schema(description = "Subtask yang dibuat bersama task")
@@ -75,7 +81,7 @@ public record CreateTaskRequest(
 
     private static final Validator<ChecklistItemInput> CHECKLIST_ITEM_VALIDATOR = ValidatorBuilder
         .<ChecklistItemInput>of()
-        .constraint(ChecklistItemInput::text, "text", c -> c
+        .constraint(ChecklistItemInput::title, "title", c -> c
             .notBlank()
             .message("Teks checklist wajib diisi")
             .lessThanOrEqual(TaskLimits.TITLE_MAX_LENGTH)
@@ -91,6 +97,9 @@ public record CreateTaskRequest(
         .build();
 
     public static final Validator<CreateTaskRequest> validator = ValidatorBuilder.<CreateTaskRequest>of()
+        .constraintOnObject(CreateTaskRequest::boardId, "boardId", c -> c
+            .notNull()
+            .message("Board wajib dipilih"))
         .constraint(CreateTaskRequest::title, "title", c -> c
             .notBlank()
             .message("Judul task wajib diisi")

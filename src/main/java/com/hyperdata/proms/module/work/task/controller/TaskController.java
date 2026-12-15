@@ -5,6 +5,8 @@ import com.hyperdata.proms.common.response.RestResponse;
 import com.hyperdata.proms.common.security.CurrentUser;
 import com.hyperdata.proms.common.security.SecurityContextHelper;
 import com.hyperdata.proms.common.util.Messages;
+import com.hyperdata.proms.module.work.task.dto.BoardTasksFilter;
+import com.hyperdata.proms.module.work.task.dto.CreateTaskRequest;
 import com.hyperdata.proms.module.work.task.dto.MoveTaskRequest;
 import com.hyperdata.proms.module.work.task.dto.MyTaskFilter;
 import com.hyperdata.proms.module.work.task.dto.MyTaskSummaryResponse;
@@ -17,6 +19,8 @@ import com.hyperdata.proms.module.work.task.service.TaskService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -37,6 +41,25 @@ public class TaskController implements TaskApi {
     public RestResponse<MyTaskSummaryResponse> getMyTaskSummary() {
         CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
         return RestResponse.ok(taskService.getMyTaskSummary(currentUser), Messages.get("task.summary.retrieved"));
+    }
+
+    @Override
+    public RestResponse<List<TaskListItemResponse>> getBoardTasks(BoardTasksFilter filter) {
+        BoardTasksFilter.validator.validate(filter).throwIfInvalid(ValidationException::new);
+        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
+        TaskCursorResponse<TaskListItemResponse> page = taskService.getBoardTasks(currentUser, filter);
+        return RestResponse.ok(page.items(), page.meta(), Messages.get("task.board_tasks.retrieved"));
+    }
+
+    @Override
+    public ResponseEntity<RestResponse<TaskDetailResponse>> createTask(
+        String idempotencyKey,
+        CreateTaskRequest request) {
+        CreateTaskRequest.validator.validate(request).throwIfInvalid(ValidationException::new);
+        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
+        TaskDetailResponse created = taskService.createTask(currentUser, idempotencyKey, request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(RestResponse.ok(created, Messages.get("task.created")));
     }
 
     @Override

@@ -3,6 +3,8 @@ package com.hyperdata.proms.module.work.task.controller;
 import com.hyperdata.proms.common.docs.annotation.ApiConcurrencyControl;
 import com.hyperdata.proms.common.docs.annotation.ApiResponseNotFound;
 import com.hyperdata.proms.common.response.RestResponse;
+import com.hyperdata.proms.module.work.task.dto.BoardTasksFilter;
+import com.hyperdata.proms.module.work.task.dto.CreateTaskRequest;
 import com.hyperdata.proms.module.work.task.dto.MoveTaskRequest;
 import com.hyperdata.proms.module.work.task.dto.MyTaskFilter;
 import com.hyperdata.proms.module.work.task.dto.MyTaskSummaryResponse;
@@ -20,10 +22,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -44,7 +49,7 @@ public interface TaskApi {
             description = "BOARD_NOT_FOUND: filter boardId bukan board yang bisa diakses user",
             content = @Content(schema = @Schema(implementation = RestResponse.class)))
     })
-    @GetMapping("/tasks/me")
+    @GetMapping("/me/tasks")
     RestResponse<List<TaskListItemResponse>> getMyTasks(
         @ParameterObject
         @ModelAttribute
@@ -55,8 +60,59 @@ public interface TaskApi {
         description = "Jumlah task aktif saya per segmen (hari ini, terlambat, minggu ini, semua) untuk kartu Home. "
             + "Task di kolom done tidak dihitung.")
     @ApiResponse(responseCode = "200", description = "Ringkasan berhasil diambil")
-    @GetMapping("/tasks/me/summary")
+    @GetMapping("/me/tasks/summary")
     RestResponse<MyTaskSummaryResponse> getMyTaskSummary();
+
+    @Operation(
+        summary = "Daftar Task Board",
+        description = "API-14. Daftar task aktif pada board dengan filter opsional (q, workstreamId, assigneeId, "
+            + "priority, overdue, viewId) dan cursor pagination.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Daftar task board berhasil diambil"),
+        @ApiResponse(
+            responseCode = "404",
+            description = "BOARD_NOT_FOUND: board tidak ditemukan atau user bukan anggota board",
+            content = @Content(schema = @Schema(implementation = RestResponse.class))),
+        @ApiResponse(
+            responseCode = "422",
+            description = "VALIDATION: parameter filter tidak valid",
+            content = @Content(schema = @Schema(implementation = RestResponse.class)))
+    })
+    @GetMapping("/tasks")
+    RestResponse<List<TaskListItemResponse>> getBoardTasks(
+        @ParameterObject
+        @ModelAttribute
+        BoardTasksFilter filter);
+
+    @Operation(
+        summary = "Buat Task Baru",
+        description = "API-19. Membuat task baru pada board beserta assignees, checklists, dan subtasks.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Task berhasil dibuat"),
+        @ApiResponse(
+            responseCode = "403",
+            description = "FORBIDDEN_TASK_CREATE: viewer/guest tidak boleh membuat task",
+            content = @Content(schema = @Schema(implementation = RestResponse.class))),
+        @ApiResponse(
+            responseCode = "404",
+            description = "BOARD_NOT_FOUND / COLUMN_NOT_FOUND / WORKSTREAM_NOT_FOUND",
+            content = @Content(schema = @Schema(implementation = RestResponse.class))),
+        @ApiResponse(
+            responseCode = "409",
+            description = "BOARD_ARCHIVED: board sudah diarsipkan",
+            content = @Content(schema = @Schema(implementation = RestResponse.class))),
+        @ApiResponse(
+            responseCode = "422",
+            description = "VALIDATION: payload tidak valid atau assignee bukan anggota board",
+            content = @Content(schema = @Schema(implementation = RestResponse.class)))
+    })
+    @PostMapping("/tasks")
+    ResponseEntity<RestResponse<TaskDetailResponse>> createTask(
+        @Parameter(hidden = true)
+        @RequestHeader(value = "Idempotency-Key", required = false)
+        String idempotencyKey,
+        @RequestBody
+        CreateTaskRequest request);
 
     @Operation(
         summary = "Detail Task",

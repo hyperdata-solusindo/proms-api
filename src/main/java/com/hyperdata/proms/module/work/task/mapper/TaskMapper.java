@@ -47,8 +47,7 @@ public interface TaskMapper {
 
     Task toSubtaskEntity(CreateTaskRequest.SubtaskInput input);
 
-    @Mapping(target = "title", source = "text")
-    @Mapping(target = "done", source = "done", defaultValue = "false")
+    @Mapping(target = "done", source = "isDone", defaultValue = "false")
     ChecklistItem toChecklistEntity(CreateTaskRequest.ChecklistItemInput input);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
