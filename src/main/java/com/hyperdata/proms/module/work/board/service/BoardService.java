@@ -578,6 +578,7 @@ public class BoardService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = BoardCacheNames.BOARD_DETAIL, key = "#boardId")
     public BatchInviteResultResponse inviteMembers(
         CurrentUser currentUser,
         UUID boardId,
@@ -660,6 +661,7 @@ public class BoardService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = BoardCacheNames.BOARD_DETAIL, key = "#boardId")
     public BoardMemberItemDto updateBoardMember(
         CurrentUser currentUser,
         UUID boardId,
@@ -712,6 +714,7 @@ public class BoardService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = BoardCacheNames.BOARD_DETAIL, key = "#boardId")
     public void removeMember(CurrentUser currentUser, UUID boardId, UUID memberId, String ifMatch) {
         checkBoardAccess(boardId, currentUser);
 
