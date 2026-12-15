@@ -20,8 +20,10 @@ import com.hyperdata.proms.module.work.client.dto.BoardPermissionDto;
 import com.hyperdata.proms.module.work.client.dto.BoardSummaryDto;
 import com.hyperdata.proms.module.work.client.dto.BoardTaskCreationContextDto;
 import com.hyperdata.proms.module.work.client.dto.TaskAssigneeRefDto;
+import com.hyperdata.proms.module.work.client.dto.TaskCommentCountDto;
 import com.hyperdata.proms.module.work.client.dto.TaskSubtaskCountDto;
 import com.hyperdata.proms.module.work.client.dto.TaskUserDto;
+import com.hyperdata.proms.module.work.comment.repository.CommentRepository;
 import com.hyperdata.proms.module.work.task.constant.TaskActivityAction;
 import com.hyperdata.proms.module.work.task.constant.TaskActivityField;
 import com.hyperdata.proms.module.work.task.constant.TaskCategory;
@@ -131,6 +133,7 @@ public class TaskService {
     private final CheckListItemRepository checklistItemRepository;
     private final TaskActivityRepository taskActivityRepository;
     private final TaskDepedencyRepository taskDependencyRepository;
+    private final CommentRepository commentRepository;
     private final TaskMapper taskMapper;
     private final BoardClient boardClient;
     private final UserClient userClient;
@@ -593,6 +596,10 @@ public class TaskService {
         Map<UUID, TaskSubtaskCountDto> subtaskCounts = Lookups.toMap(
             taskRepository.countSubtasksGroupedByParentIds(taskIds),
             TaskSubtaskCountDto::parentId);
+        Map<UUID, Integer> commentCounts = Lookups.toMap(
+            commentRepository.countActiveGroupedByTaskIds(taskIds),
+            TaskCommentCountDto::taskId,
+            dto -> Math.toIntExact(dto.count()));
 
         List<TaskAssigneeRefDto> assigneeRefs = taskAssigneeRepository.findAssigneesByTaskIds(taskIds);
         Map<UUID, TaskUserDto> users = loadUsers(Lookups.extractIds(assigneeRefs, TaskAssigneeRefDto::userId));
@@ -611,8 +618,7 @@ public class TaskService {
                 today,
                 assigneesByTask.getOrDefault(task.getId(), List.of()),
                 subtaskCounts.get(task.getId()),
-                // komentar dimiliki modul comment yang belum tersedia
-                0);
+                commentCounts.getOrDefault(task.getId(), 0));
         });
     }
 
