@@ -51,8 +51,11 @@ class BoardClientImplTest {
     void givenMemberExists_whenHasAccess_thenReturnsTrue() {
         UUID boardId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
+        Board board = new Board();
+        board.setOwnerId(UUID.randomUUID());
         BoardMember member = new BoardMember();
 
+        given(boardRepository.findActiveById(boardId)).willReturn(Optional.of(board));
         given(boardMemberRepository.findByBoardIdAndUserId(boardId, userId)).willReturn(Optional.of(member));
 
         boolean result = boardClient.hasAccess(boardId, userId);
@@ -68,12 +71,24 @@ class BoardClientImplTest {
         Board board = new Board();
         board.setOwnerId(userId);
 
-        given(boardMemberRepository.findByBoardIdAndUserId(boardId, userId)).willReturn(Optional.empty());
         given(boardRepository.findActiveById(boardId)).willReturn(Optional.of(board));
 
         boolean result = boardClient.hasAccess(boardId, userId);
 
         assertThat(result).isTrue();
+    }
+
+    @Test
+    @DisplayName("GIVEN deleted board WHEN hasAccess THEN returns false")
+    void givenDeletedBoard_whenHasAccess_thenReturnsFalse() {
+        UUID boardId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+
+        given(boardRepository.findActiveById(boardId)).willReturn(Optional.empty());
+
+        boolean result = boardClient.hasAccess(boardId, userId);
+
+        assertThat(result).isFalse();
     }
 
     @Test

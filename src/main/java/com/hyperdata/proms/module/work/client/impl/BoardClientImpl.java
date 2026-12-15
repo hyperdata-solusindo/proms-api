@@ -11,19 +11,24 @@ import com.hyperdata.proms.module.work.board.dto.BoardMemberRoleDto;
 import com.hyperdata.proms.module.work.board.entity.Board;
 import com.hyperdata.proms.module.work.board.entity.BoardColumn;
 import com.hyperdata.proms.module.work.board.entity.BoardMember;
+import com.hyperdata.proms.module.work.board.entity.BoardSavedView;
 import com.hyperdata.proms.module.work.board.repository.BoardColumnRepository;
 import com.hyperdata.proms.module.work.board.repository.BoardMemberRepository;
 import com.hyperdata.proms.module.work.board.repository.BoardRepository;
+import com.hyperdata.proms.module.work.board.repository.BoardSavedViewRepository;
 import com.hyperdata.proms.module.work.board.repository.WorkstreamRepository;
 import com.hyperdata.proms.module.work.client.contract.BoardClient;
 import com.hyperdata.proms.module.work.client.dto.BoardPermissionDto;
 import com.hyperdata.proms.module.work.client.dto.BoardSummaryDto;
+import com.hyperdata.proms.module.work.client.dto.BoardTaskCreationContextDto;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -38,11 +43,16 @@ public class BoardClientImpl implements BoardClient {
     private final BoardMemberRepository boardMemberRepository;
     private final BoardColumnRepository boardColumnRepository;
     private final WorkstreamRepository workstreamRepository;
+    private final BoardSavedViewRepository boardSavedViewRepository;
 
     @Override
     public boolean hasAccess(UUID boardId, UUID userId) {
-        return boardMemberRepository.findByBoardIdAndUserId(boardId, userId).isPresent() ||
-            boardRepository.findActiveById(boardId).map(b -> b.getOwnerId().equals(userId)).orElse(false);
+        Optional<Board> boardOpt = boardRepository.findActiveById(boardId);
+        if (boardOpt.isEmpty()) {
+            return false;
+        }
+        return boardOpt.get().getOwnerId().equals(userId) ||
+            boardMemberRepository.findByBoardIdAndUserId(boardId, userId).isPresent();
     }
 
     @Override
@@ -146,5 +156,75 @@ public class BoardClientImpl implements BoardClient {
             boardColumnRepository.findActiveColumnsByBoardIds(boardIds),
             BoardColumn::getId,
             BoardColumn::getCategory);
+    }
+
+    @Override
+    public BoardTaskCreationContextDto resolveTaskCreationContext(
+        UUID boardId,
+        UUID userId,
+        UUID workstreamId,
+        UUID columnId) {
+        Board board = boardRepository.findActiveById(boardId)
+            .orElseThrow(() -> new ResourceNotFoundException("Board", boardId));
+
+        boolean isOwner = board.getOwnerId().equals(userId);
+        Optional<BoardMember> memberOpt = boardMemberRepository.findByBoardIdAndUserId(boardId, userId);
+        if (!isOwner && memberOpt.isEmpty()) {
+            throw new ResourceNotFoundException("Board", boardId);
+        }
+
+        String role = memberOpt.map(BoardMember::getRole).orElse(BoardMemberRole.OWNER);
+        if (BoardMemberRole.VIEWER.equalsIgnoreCase(role) || BoardMemberRole.GUEST.equalsIgnoreCase(role)) {
+            throw new BusinessException(
+                "FORBIDDEN_TASK_CREATE",
+                Messages.get("task.error.forbidden_create"),
+                HttpStatus.FORBIDDEN);
+        }
+
+        if (BoardStatus.ARCHIVED.equalsIgnoreCase(board.getStatus())) {
+            throw new BusinessException(
+                CommonErrorCode.BOARD_ARCHIVED,
+                Messages.get("board.error.archived"),
+                HttpStatus.CONFLICT);
+        }
+
+        boardColumnRepository.findActiveColumnById(columnId, boardId)
+            .orElseThrow(() -> new ResourceNotFoundException("BoardColumn", columnId));
+
+        if (workstreamId != null) {
+            workstreamRepository.findActiveWorkstreamById(workstreamId, boardId)
+                .orElseThrow(() -> new ResourceNotFoundException("Workstream", workstreamId));
+        }
+
+        return new BoardTaskCreationContextDto(
+            board.getId(),
+            board.getKey(),
+            board.getName(),
+            board.getStatus(),
+            columnId,
+            workstreamId,
+            role);
+    }
+
+    @Override
+    public Optional<Map<String, Object>> findSavedViewFilters(UUID boardId, UUID viewId, UUID userId) {
+        if (boardId == null || viewId == null || userId == null) {
+            return Optional.empty();
+        }
+        return boardSavedViewRepository.findActiveByIdAndBoardIdAndUserId(viewId, boardId, userId)
+            .map(BoardSavedView::getFilters);
+    }
+
+    @Override
+    public Set<UUID> findMemberUserIds(UUID boardId) {
+        if (boardId == null) {
+            return Set.of();
+        }
+        Set<UUID> userIds = boardMemberRepository.findByBoardId(boardId)
+            .stream()
+            .map(BoardMember::getUserId)
+            .collect(Collectors.toSet());
+        boardRepository.findActiveById(boardId).ifPresent(b -> userIds.add(b.getOwnerId()));
+        return userIds;
     }
 }

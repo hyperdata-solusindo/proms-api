@@ -3,18 +3,24 @@ package com.hyperdata.proms.module.work.client.impl;
 import com.hyperdata.proms.common.response.PageResponse;
 import com.hyperdata.proms.common.util.Lookups;
 import com.hyperdata.proms.module.work.board.entity.Board;
+import com.hyperdata.proms.module.work.board.entity.BoardColumn;
+import com.hyperdata.proms.module.work.board.repository.BoardColumnRepository;
 import com.hyperdata.proms.module.work.board.repository.BoardRepository;
 import com.hyperdata.proms.module.work.client.contract.TaskClient;
 import com.hyperdata.proms.module.work.client.dto.BoardTaskFilterDto;
 import com.hyperdata.proms.module.work.client.dto.CreateTaskCommand;
+import com.hyperdata.proms.module.work.client.dto.TaskBoardColumnCountDto;
+import com.hyperdata.proms.module.work.client.dto.TaskColumnCountDto;
 import com.hyperdata.proms.module.work.client.dto.TaskCreatedDto;
 import com.hyperdata.proms.module.work.client.dto.TaskMetricsDto;
 import com.hyperdata.proms.module.work.client.dto.TaskRefDto;
 import com.hyperdata.proms.module.work.client.dto.TaskSummaryDto;
 import com.hyperdata.proms.module.work.task.entity.Task;
+import com.hyperdata.proms.module.work.task.repository.TaskAssigneeRepository;
 import com.hyperdata.proms.module.work.task.repository.TaskRepository;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,8 +34,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class TaskClientImpl implements TaskClient {
 
+    private static final String CATEGORY_NOT_STARTED = "not_started";
+    private static final String CATEGORY_IN_PROGRESS = "in_progress";
+    private static final String CATEGORY_BLOCKED = "blocked";
+    private static final String CATEGORY_DONE = "done";
+
     private final TaskRepository taskRepository;
+    private final TaskAssigneeRepository taskAssigneeRepository;
     private final BoardRepository boardRepository;
+    private final BoardColumnRepository boardColumnRepository;
 
     @Override
     public PageResponse<TaskSummaryDto> getTasksByBoard(UUID boardId, BoardTaskFilterDto filter) {
@@ -49,17 +62,66 @@ public class TaskClientImpl implements TaskClient {
 
     @Override
     public Map<UUID, TaskMetricsDto> getBoardTaskMetrics(Collection<UUID> boardIds) {
-        return Map.of();
+        if (boardIds == null || boardIds.isEmpty()) {
+            return Map.of();
+        }
+        List<TaskBoardColumnCountDto> counts = taskRepository.countActiveTasksGroupedByBoardAndColumn(boardIds);
+        if (counts.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, String> columnCategories = Lookups.toMap(
+            boardColumnRepository.findActiveColumnsByBoardIds(boardIds),
+            BoardColumn::getId,
+            BoardColumn::getCategory);
+
+        Map<UUID, long[]> bucketsByBoard = new HashMap<>();
+        for (TaskBoardColumnCountDto row : counts) {
+            long[] buckets = bucketsByBoard.computeIfAbsent(row.boardId(), ignored -> new long[4]);
+            String category = columnCategories.get(row.columnId());
+            if (CATEGORY_NOT_STARTED.equals(category)) {
+                buckets[0] += row.count();
+            } else if (CATEGORY_IN_PROGRESS.equals(category)) {
+                buckets[1] += row.count();
+            } else if (CATEGORY_BLOCKED.equals(category)) {
+                buckets[2] += row.count();
+            } else if (CATEGORY_DONE.equals(category)) {
+                buckets[3] += row.count();
+            }
+        }
+
+        Map<UUID, TaskMetricsDto> result = new HashMap<>();
+        for (Map.Entry<UUID, long[]> entry : bucketsByBoard.entrySet()) {
+            long[] b = entry.getValue();
+            long todo = b[0];
+            long doing = b[1];
+            long blocked = b[2];
+            long done = b[3];
+            long total = todo + doing + blocked + done;
+            long active = total - done;
+            int progressPct = total > 0 ? (int) Math.round((done * 100.0) / total) : 0;
+            result.put(entry.getKey(), new TaskMetricsDto(todo, doing, blocked, done, total, active, progressPct));
+        }
+        return result;
     }
 
     @Override
     public Map<UUID, Long> getColumnTaskCounts(UUID boardId) {
-        return Map.of();
+        if (boardId == null) {
+            return Map.of();
+        }
+        return Lookups.toMap(
+            taskRepository.countActiveTasksGroupedByColumn(boardId),
+            TaskColumnCountDto::columnId,
+            TaskColumnCountDto::count);
     }
 
     @Override
+    @Transactional
     public void unassignUserFromBoardTasks(UUID boardId, UUID userId) {
-        // Stub implementation for modular monolith client boundary
+        if (boardId == null || userId == null) {
+            return;
+        }
+        taskAssigneeRepository.unassignUserFromBoardTasks(boardId, userId);
     }
 
     @Override
