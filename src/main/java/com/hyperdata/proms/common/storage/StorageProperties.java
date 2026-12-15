@@ -14,6 +14,9 @@ public class StorageProperties {
 
     private String driver = "local";
     private String localPath = "./uploads";
+    private String publicBaseUrl = "";
+    private String signingSecret = "";
+    private long downloadTtlSeconds = 300L;
     private long maxSizeBytes = 26_214_400L;
     private List<String> allowedMimeTypes = List.of(
         "image/jpeg",
