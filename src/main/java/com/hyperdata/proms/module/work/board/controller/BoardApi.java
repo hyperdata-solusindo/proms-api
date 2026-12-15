@@ -4,7 +4,6 @@ import com.hyperdata.proms.common.docs.annotation.ApiConcurrencyControl;
 import com.hyperdata.proms.common.docs.annotation.ApiResponseNotFound;
 import com.hyperdata.proms.common.response.PageResponse;
 import com.hyperdata.proms.common.response.RestResponse;
-import com.hyperdata.proms.module.communication.client.dto.ChatChannelSummaryDto;
 import com.hyperdata.proms.module.work.board.constant.BoardTab;
 import com.hyperdata.proms.module.work.board.dto.BatchInviteResultResponse;
 import com.hyperdata.proms.module.work.board.dto.BoardCardResponse;
@@ -13,16 +12,11 @@ import com.hyperdata.proms.module.work.board.dto.BoardMemberItemDto;
 import com.hyperdata.proms.module.work.board.dto.BoardMemberListResponse;
 import com.hyperdata.proms.module.work.board.dto.BoardSummaryResponse;
 import com.hyperdata.proms.module.work.board.dto.CreateBoardRequest;
-import com.hyperdata.proms.module.work.board.dto.CreateBoardTaskRequest;
 import com.hyperdata.proms.module.work.board.dto.CreateSavedViewRequest;
 import com.hyperdata.proms.module.work.board.dto.InviteBoardMembersRequest;
 import com.hyperdata.proms.module.work.board.dto.SavedViewResponse;
 import com.hyperdata.proms.module.work.board.dto.UpdateBoardMemberRequest;
 import com.hyperdata.proms.module.work.board.dto.UpdateBoardRequest;
-import com.hyperdata.proms.module.work.board.dto.WorkflowTemplateResponse;
-import com.hyperdata.proms.module.work.client.dto.BoardTaskFilterDto;
-import com.hyperdata.proms.module.work.client.dto.TaskCreatedDto;
-import com.hyperdata.proms.module.work.client.dto.TaskSummaryDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -35,7 +29,6 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -142,39 +135,6 @@ public interface BoardApi {
         UpdateBoardRequest request);
 
     @Operation(
-        summary = "Tasks pada Board",
-        description = "Mengambil daftar tasks dalam board dengan filter kanban view, workstream, assignee, dsb.")
-    @GetMapping("/{boardId}/tasks")
-    RestResponse<PageResponse<TaskSummaryDto>> getBoardTasks(
-        @Parameter(description = "UUID Board", required = true)
-        @PathVariable("boardId")
-        UUID boardId,
-        @ParameterObject
-        @ModelAttribute
-        BoardTaskFilterDto filter);
-
-    @Operation(
-        summary = "Buat Task Baru pada Board",
-        description = "Membuat task baru di dalam board pada column dan workstream yang ditentukan.")
-    @PostMapping("/{boardId}/tasks")
-    @ResponseStatus(HttpStatus.CREATED)
-    RestResponse<TaskCreatedDto> createBoardTask(
-        @Parameter(description = "UUID Board", required = true)
-        @PathVariable("boardId")
-        UUID boardId,
-        @RequestBody
-        CreateBoardTaskRequest request);
-
-    @Operation(
-        summary = "Chat Channels pada Board",
-        description = "Mengambil daftar channel chat yang terhubung ke board.")
-    @GetMapping("/{boardId}/chat/channels")
-    RestResponse<List<ChatChannelSummaryDto>> getBoardChatChannels(
-        @Parameter(description = "UUID Board", required = true)
-        @PathVariable("boardId")
-        UUID boardId);
-
-    @Operation(
         summary = "Daftar Anggota Board",
         description = "Mengambil daftar anggota board aktif dan undangan tertunda")
     @GetMapping("/{boardId}/members")
@@ -252,10 +212,4 @@ public interface BoardApi {
         UUID idempotencyKey,
         @RequestBody
         CreateSavedViewRequest request);
-
-    @Operation(
-        summary = "Daftar Template Alur Kerja",
-        description = "Mengambil daftar preset template alur kerja (workflow templates) beserta susunan kolom kanban untuk inisiasi board.")
-    @GetMapping(path = {"/workflow-templates"})
-    RestResponse<List<WorkflowTemplateResponse>> getWorkflowTemplates();
 }

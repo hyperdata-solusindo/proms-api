@@ -1,24 +1,18 @@
 package com.hyperdata.proms.module.work.client.impl;
 
-import com.hyperdata.proms.common.response.PageResponse;
 import com.hyperdata.proms.common.util.Lookups;
 import com.hyperdata.proms.module.work.board.entity.Board;
 import com.hyperdata.proms.module.work.board.entity.BoardColumn;
 import com.hyperdata.proms.module.work.board.repository.BoardColumnRepository;
 import com.hyperdata.proms.module.work.board.repository.BoardRepository;
 import com.hyperdata.proms.module.work.client.contract.TaskClient;
-import com.hyperdata.proms.module.work.client.dto.BoardTaskFilterDto;
-import com.hyperdata.proms.module.work.client.dto.CreateTaskCommand;
 import com.hyperdata.proms.module.work.client.dto.TaskBoardColumnCountDto;
 import com.hyperdata.proms.module.work.client.dto.TaskColumnCountDto;
-import com.hyperdata.proms.module.work.client.dto.TaskCreatedDto;
 import com.hyperdata.proms.module.work.client.dto.TaskMetricsDto;
 import com.hyperdata.proms.module.work.client.dto.TaskRefDto;
-import com.hyperdata.proms.module.work.client.dto.TaskSummaryDto;
 import com.hyperdata.proms.module.work.task.entity.Task;
 import com.hyperdata.proms.module.work.task.repository.TaskAssigneeRepository;
 import com.hyperdata.proms.module.work.task.repository.TaskRepository;
-import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -43,22 +37,6 @@ public class TaskClientImpl implements TaskClient {
     private final TaskAssigneeRepository taskAssigneeRepository;
     private final BoardRepository boardRepository;
     private final BoardColumnRepository boardColumnRepository;
-
-    @Override
-    public PageResponse<TaskSummaryDto> getTasksByBoard(UUID boardId, BoardTaskFilterDto filter) {
-        return new PageResponse<>(List.of(), 0, 20, 0, 0, true, true);
-    }
-
-    @Override
-    public TaskCreatedDto createTask(UUID boardId, CreateTaskCommand command) {
-        return new TaskCreatedDto(
-            UUID.randomUUID(),
-            command.boardKey() + "-1",
-            command.title(),
-            command.columnId(),
-            command.workstreamId(),
-            Instant.now());
-    }
 
     @Override
     public Map<UUID, TaskMetricsDto> getBoardTaskMetrics(Collection<UUID> boardIds) {

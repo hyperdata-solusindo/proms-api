@@ -3,8 +3,6 @@ package com.hyperdata.proms.module.work.task.mapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.hyperdata.proms.module.work.client.dto.CreateTaskCommand;
-import com.hyperdata.proms.module.work.client.dto.TaskCreatedDto;
 import com.hyperdata.proms.module.work.client.dto.TaskSubtaskCountDto;
 import com.hyperdata.proms.module.work.client.dto.TaskUserDto;
 import com.hyperdata.proms.module.work.task.constant.TaskCategory;
@@ -41,9 +39,6 @@ public interface TaskMapper {
 
     @Mapping(target = "description", source = "description", qualifiedByName = "mapToJson")
     Task toEntity(CreateTaskRequest request);
-
-    @Mapping(target = "createdBy", source = "creatorId")
-    Task toEntity(CreateTaskCommand command);
 
     Task toSubtaskEntity(CreateTaskRequest.SubtaskInput input);
 
@@ -101,12 +96,6 @@ public interface TaskMapper {
     @Mapping(target = "newValue", source = "activity.newValue", qualifiedByName = "jsonToValue")
     @Mapping(target = "createdAt", source = "activity.createdAt")
     TaskActivityResponse toActivityResponse(TaskActivities activity, TaskUserDto actor);
-
-    /** Hasil TaskClient#createTask untuk modul board. */
-    @Mapping(target = "id", source = "task.id")
-    @Mapping(target = "title", source = "task.title")
-    @Mapping(target = "version", source = "task.updatedAt")
-    TaskCreatedDto toCreatedDto(Task task, String key);
 
     default String toKey(String boardKey, Integer number) {
         return boardKey + TaskKeyFormat.SEPARATOR + number;

@@ -9,9 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
-@Repository
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, UUID> {
 
     @Query("""
@@ -19,8 +17,9 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, UUID> 
         WHERE m.id = :id
           AND m.deletedAt IS NULL
         """)
-    Optional<ChatMessage> findActiveMessageById(@Param("id")
-    UUID id);
+    Optional<ChatMessage> findActiveMessageById(
+        @Param("id")
+        UUID id);
 
     @Query("""
         SELECT m FROM ChatMessage m
@@ -30,7 +29,8 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, UUID> 
         """)
     Optional<ChatMessage> findActiveMessageByIdAndChannelId(
         @Param("id")
-        UUID id, @Param("channelId")
+        UUID id,
+        @Param("channelId")
         UUID channelId);
 
     @Query("""

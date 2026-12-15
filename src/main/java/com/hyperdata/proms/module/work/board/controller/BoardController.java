@@ -6,7 +6,6 @@ import com.hyperdata.proms.common.response.RestResponse;
 import com.hyperdata.proms.common.security.CurrentUser;
 import com.hyperdata.proms.common.security.SecurityContextHelper;
 import com.hyperdata.proms.common.util.Messages;
-import com.hyperdata.proms.module.communication.client.dto.ChatChannelSummaryDto;
 import com.hyperdata.proms.module.work.board.dto.BatchInviteResultResponse;
 import com.hyperdata.proms.module.work.board.dto.BoardCardResponse;
 import com.hyperdata.proms.module.work.board.dto.BoardDetailResponse;
@@ -14,17 +13,12 @@ import com.hyperdata.proms.module.work.board.dto.BoardMemberItemDto;
 import com.hyperdata.proms.module.work.board.dto.BoardMemberListResponse;
 import com.hyperdata.proms.module.work.board.dto.BoardSummaryResponse;
 import com.hyperdata.proms.module.work.board.dto.CreateBoardRequest;
-import com.hyperdata.proms.module.work.board.dto.CreateBoardTaskRequest;
 import com.hyperdata.proms.module.work.board.dto.CreateSavedViewRequest;
 import com.hyperdata.proms.module.work.board.dto.InviteBoardMembersRequest;
 import com.hyperdata.proms.module.work.board.dto.SavedViewResponse;
 import com.hyperdata.proms.module.work.board.dto.UpdateBoardMemberRequest;
 import com.hyperdata.proms.module.work.board.dto.UpdateBoardRequest;
-import com.hyperdata.proms.module.work.board.dto.WorkflowTemplateResponse;
 import com.hyperdata.proms.module.work.board.service.BoardService;
-import com.hyperdata.proms.module.work.client.dto.BoardTaskFilterDto;
-import com.hyperdata.proms.module.work.client.dto.TaskCreatedDto;
-import com.hyperdata.proms.module.work.client.dto.TaskSummaryDto;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -86,28 +80,6 @@ public class BoardController implements BoardApi {
     }
 
     @Override
-    public RestResponse<PageResponse<TaskSummaryDto>> getBoardTasks(UUID boardId, BoardTaskFilterDto filter) {
-        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
-        return RestResponse.ok(boardService.getBoardTasks(boardId, currentUser, filter),
-            "Berhasil mengambil tasks board");
-    }
-
-    @Override
-    public RestResponse<TaskCreatedDto> createBoardTask(UUID boardId, CreateBoardTaskRequest request) {
-        CreateBoardTaskRequest.validator.validate(request).throwIfInvalid(ValidationException::new);
-        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
-        return RestResponse.created(boardService.createBoardTask(boardId, currentUser, request),
-            "Task berhasil dibuat");
-    }
-
-    @Override
-    public RestResponse<List<ChatChannelSummaryDto>> getBoardChatChannels(UUID boardId) {
-        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
-        return RestResponse.ok(boardService.getBoardChatChannels(boardId, currentUser),
-            "Berhasil mengambil channel chat board");
-    }
-
-    @Override
     public RestResponse<BoardMemberListResponse> getBoardMembers(UUID boardId) {
         CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
         return RestResponse.ok(boardService.getBoardMembers(currentUser, boardId),
@@ -158,11 +130,5 @@ public class BoardController implements BoardApi {
         CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
         SavedViewResponse response = boardService.createSavedView(currentUser, boardId, request);
         return RestResponse.created(response, "Saved view berhasil dibuat");
-    }
-
-    @Override
-    public RestResponse<List<WorkflowTemplateResponse>> getWorkflowTemplates() {
-        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
-        return RestResponse.ok(boardService.getWorkflowTemplates(currentUser), "Template workflow berhasil diambil");
     }
 }

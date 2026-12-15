@@ -15,7 +15,6 @@ import com.hyperdata.proms.common.exception.GlobalExceptionHandler;
 import com.hyperdata.proms.common.response.PageResponse;
 import com.hyperdata.proms.common.response.RestResponse;
 import com.hyperdata.proms.common.security.CurrentUser;
-import com.hyperdata.proms.module.communication.client.dto.ChatChannelSummaryDto;
 import com.hyperdata.proms.module.work.board.dto.BatchInviteResultResponse;
 import com.hyperdata.proms.module.work.board.dto.BoardCardResponse;
 import com.hyperdata.proms.module.work.board.dto.BoardDetailResponse;
@@ -25,16 +24,12 @@ import com.hyperdata.proms.module.work.board.dto.BoardPageMetaDto;
 import com.hyperdata.proms.module.work.board.dto.BoardSummaryResponse;
 import com.hyperdata.proms.module.work.board.dto.BoardTaskCountsDto;
 import com.hyperdata.proms.module.work.board.dto.CreateBoardRequest;
-import com.hyperdata.proms.module.work.board.dto.CreateBoardTaskRequest;
 import com.hyperdata.proms.module.work.board.dto.CreateSavedViewRequest;
 import com.hyperdata.proms.module.work.board.dto.InviteBoardMembersRequest;
 import com.hyperdata.proms.module.work.board.dto.SavedViewResponse;
 import com.hyperdata.proms.module.work.board.dto.UpdateBoardMemberRequest;
 import com.hyperdata.proms.module.work.board.dto.UpdateBoardRequest;
-import com.hyperdata.proms.module.work.board.dto.WorkflowTemplateResponse;
 import com.hyperdata.proms.module.work.board.service.BoardService;
-import com.hyperdata.proms.module.work.client.dto.TaskCreatedDto;
-import com.hyperdata.proms.module.work.client.dto.TaskSummaryDto;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -158,101 +153,6 @@ class BoardControllerTest {
             .andExpect(jsonPath("$.statusCode").value(200))
             .andExpect(jsonPath("$.data.key").value("PRJ"))
             .andExpect(jsonPath("$.data.permissions.canCreateTask").value(true));
-    }
-
-    @Test
-    @DisplayName("GIVEN valid boardId WHEN GET /api/v1/boards/{boardId}/tasks THEN returns 200 with tasks envelope")
-    void givenValidBoardId_whenGetBoardTasks_thenReturns200Envelope() throws Exception {
-        UUID boardId = UUID.randomUUID();
-        PageResponse<TaskSummaryDto> tasks = new PageResponse<>(List.of(), 0, 20, 0, 0, true, true);
-
-        given(boardService.getBoardTasks(eq(boardId), eq(currentUser), any()))
-            .willReturn(tasks);
-
-        mockMvc.perform(get("/api/v1/boards/{boardId}/tasks", boardId))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.statusCode").value(200))
-            .andExpect(jsonPath("$.data.items").isArray());
-    }
-
-    @Test
-    @DisplayName("GIVEN valid payload WHEN POST /api/v1/boards/{boardId}/tasks THEN returns 201 created envelope")
-    void givenValidPayload_whenCreateBoardTask_thenReturns201Envelope() throws Exception {
-        UUID boardId = UUID.randomUUID();
-        UUID columnId = UUID.randomUUID();
-        UUID workstreamId = UUID.randomUUID();
-
-        CreateBoardTaskRequest request = new CreateBoardTaskRequest(
-            "New Feature Task",
-            workstreamId,
-            columnId,
-            List.of(userId),
-            LocalDate.now().plusDays(7),
-            "medium");
-
-        TaskCreatedDto createdDto = new TaskCreatedDto(
-            UUID.randomUUID(),
-            "PRJ-102",
-            "New Feature Task",
-            columnId,
-            workstreamId,
-            Instant.now());
-
-        given(boardService.createBoardTask(eq(boardId), eq(currentUser), eq(request)))
-            .willReturn(createdDto);
-
-        mockMvc.perform(post("/api/v1/boards/{boardId}/tasks", boardId)
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.statusCode").value(201))
-            .andExpect(jsonPath("$.data.key").value("PRJ-102"))
-            .andExpect(jsonPath("$.data.title").value("New Feature Task"));
-    }
-
-    @Test
-    @DisplayName("GIVEN invalid payload WHEN POST /api/v1/boards/{boardId}/tasks THEN returns 422 Validation error")
-    void givenInvalidPayload_whenCreateBoardTask_thenReturns422Validation() throws Exception {
-        UUID boardId = UUID.randomUUID();
-
-        // Title is blank and workstreamId is null -> fails validation
-        CreateBoardTaskRequest request = new CreateBoardTaskRequest(
-            "",
-            null,
-            UUID.randomUUID(),
-            null,
-            null,
-            "invalid_priority");
-
-        mockMvc.perform(post("/api/v1/boards/{boardId}/tasks", boardId)
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isUnprocessableEntity())
-            .andExpect(jsonPath("$.statusCode").value(422))
-            .andExpect(jsonPath("$.error.code").value("VALIDATION"));
-    }
-
-    @Test
-    @DisplayName("GIVEN valid boardId WHEN GET /api/v1/boards/{boardId}/chat/channels THEN returns 200 with chat channels")
-    void givenValidBoardId_whenGetBoardChatChannels_thenReturns200Envelope() throws Exception {
-        UUID boardId = UUID.randomUUID();
-        ChatChannelSummaryDto channel = new ChatChannelSummaryDto(
-            UUID.randomUUID(),
-            "board",
-            boardId,
-            "general",
-            0,
-            null,
-            false,
-            false);
-
-        given(boardService.getBoardChatChannels(eq(boardId), eq(currentUser)))
-            .willReturn(List.of(channel));
-
-        mockMvc.perform(get("/api/v1/boards/{boardId}/chat/channels", boardId))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.statusCode").value(200))
-            .andExpect(jsonPath("$.data[0].name").value("general"));
     }
 
     @Test
@@ -452,21 +352,4 @@ class BoardControllerTest {
             .andExpect(jsonPath("$.data.name").value("My Custom View"));
     }
 
-    @Test
-    @DisplayName("GIVEN request to /workflow-templates WHEN requested THEN returns 200 OK with templates list")
-    void getWorkflowTemplatesShouldReturn200() throws Exception {
-        var template = new WorkflowTemplateResponse(
-            UUID.randomUUID(),
-            "Default Workflow",
-            "Standar 4 kolom",
-            true,
-            List.of(new WorkflowTemplateResponse.WorkflowTemplateColumnDto("Backlog", "not_started", "#1E293B")));
-        given(boardService.getWorkflowTemplates(any())).willReturn(List.of(template));
-
-        mockMvc.perform(get("/api/v1/boards/workflow-templates"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.statusCode").value(200))
-            .andExpect(jsonPath("$.data[0].name").value("Default Workflow"))
-            .andExpect(jsonPath("$.data[0].columns[0].name").value("Backlog"));
-    }
 }

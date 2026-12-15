@@ -10,8 +10,6 @@ import com.hyperdata.proms.common.security.TenantScoped;
 import com.hyperdata.proms.common.util.ConcurrencyGuard;
 import com.hyperdata.proms.common.util.Lookups;
 import com.hyperdata.proms.common.util.Messages;
-import com.hyperdata.proms.module.communication.client.contract.ChatClient;
-import com.hyperdata.proms.module.communication.client.dto.ChatChannelSummaryDto;
 import com.hyperdata.proms.module.identity.client.contract.UserClient;
 import com.hyperdata.proms.module.identity.client.dto.UserSummaryDto;
 import com.hyperdata.proms.module.platform.client.contract.TenantClient;
@@ -35,7 +33,6 @@ import com.hyperdata.proms.module.work.board.dto.BoardSummaryResponse;
 import com.hyperdata.proms.module.work.board.dto.BoardTaskCountsDto;
 import com.hyperdata.proms.module.work.board.dto.BoardUserDto;
 import com.hyperdata.proms.module.work.board.dto.CreateBoardRequest;
-import com.hyperdata.proms.module.work.board.dto.CreateBoardTaskRequest;
 import com.hyperdata.proms.module.work.board.dto.InviteBoardMembersRequest;
 import com.hyperdata.proms.module.work.board.dto.InviteItemResultDto;
 import com.hyperdata.proms.module.work.board.dto.PendingInvitationDto;
@@ -64,11 +61,7 @@ import com.hyperdata.proms.module.work.board.repository.WorkflowTemplateReposito
 import com.hyperdata.proms.module.work.board.repository.WorkstreamRepository;
 import com.hyperdata.proms.module.work.board.repository.spec.BoardSpecs;
 import com.hyperdata.proms.module.work.client.contract.TaskClient;
-import com.hyperdata.proms.module.work.client.dto.BoardTaskFilterDto;
-import com.hyperdata.proms.module.work.client.dto.CreateTaskCommand;
-import com.hyperdata.proms.module.work.client.dto.TaskCreatedDto;
 import com.hyperdata.proms.module.work.client.dto.TaskMetricsDto;
-import com.hyperdata.proms.module.work.client.dto.TaskSummaryDto;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -108,7 +101,6 @@ public class BoardService {
     private final UserClient userClient;
     private final TaskClient taskClient;
     private final TenantClient tenantClient;
-    private final ChatClient chatClient;
     private final BoardMapper boardMapper;
 
     public PageResponse<BoardSummaryResponse> listBoards(
@@ -243,72 +235,6 @@ public class BoardService {
             memberResponses,
             permissions,
             board.getUpdatedAt());
-    }
-
-    public PageResponse<TaskSummaryDto> getBoardTasks(
-        UUID boardId,
-        CurrentUser currentUser,
-        BoardTaskFilterDto filter) {
-        checkBoardAccess(boardId, currentUser);
-        return taskClient.getTasksByBoard(boardId, filter);
-    }
-
-    @Transactional
-    public TaskCreatedDto createBoardTask(
-        UUID boardId,
-        CurrentUser currentUser,
-        CreateBoardTaskRequest request) {
-        Board board = boardRepository.findActiveById(boardId)
-            .orElseThrow(() -> new ResourceNotFoundException("Board", boardId));
-
-        if (!board.getTenantId().equals(currentUser.activeTenantId())) {
-            throw new ResourceNotFoundException("Board", boardId);
-        }
-
-        if (BoardStatus.ARCHIVED.equalsIgnoreCase(board.getStatus())) {
-            throw new BusinessException(
-                CommonErrorCode.BOARD_ARCHIVED,
-                Messages.get("board.error.archived"),
-                HttpStatus.CONFLICT);
-        }
-
-        Optional<BoardMember> memberOpt = boardMemberRepository.findByBoardIdAndUserId(boardId, currentUser.userId());
-        boolean isOwner = board.getOwnerId().equals(currentUser.userId()) ||
-            (memberOpt.isPresent() && Boolean.TRUE.equals(memberOpt.get().getIsOwner()));
-
-        if (!isOwner && memberOpt.isEmpty()) {
-            throw new BusinessException(
-                CommonErrorCode.FORBIDDEN,
-                Messages.get("board.error.access_denied"),
-                HttpStatus.FORBIDDEN);
-        }
-
-        if (memberOpt.isPresent() && BoardMemberRole.VIEWER.equalsIgnoreCase(memberOpt.get().getRole())) {
-            throw new BusinessException(
-                CommonErrorCode.FORBIDDEN,
-                Messages.get("board.error.viewer_cannot_create"),
-                HttpStatus.FORBIDDEN);
-        }
-
-        boardColumnRepository.findActiveColumnById(request.columnId(), boardId)
-            .orElseThrow(() -> new ResourceNotFoundException("BoardColumn", request.columnId()));
-
-        if (request.workstreamId() != null) {
-            workstreamRepository.findActiveWorkstreamById(request.workstreamId(), boardId)
-                .orElseThrow(() -> new ResourceNotFoundException("Workstream", request.workstreamId()));
-        }
-
-        CreateTaskCommand command = new CreateTaskCommand(
-            board.getKey(),
-            request.workstreamId(),
-            request.columnId(),
-            request.title(),
-            request.assigneeIds(),
-            request.dueDate(),
-            request.priority(),
-            currentUser.userId());
-
-        return taskClient.createTask(boardId, command);
     }
 
     @Transactional
@@ -810,11 +736,6 @@ public class BoardService {
 
         // BR-DL-04: Unassign all tasks assigned to this user in this board
         taskClient.unassignUserFromBoardTasks(boardId, member.getUserId());
-    }
-
-    public List<ChatChannelSummaryDto> getBoardChatChannels(UUID boardId, CurrentUser currentUser) {
-        checkBoardAccess(boardId, currentUser);
-        return chatClient.listChannelsByBoardId(currentUser.activeTenantId(), boardId);
     }
 
     public List<SavedViewResponse> getSavedViews(CurrentUser user, UUID boardId) {

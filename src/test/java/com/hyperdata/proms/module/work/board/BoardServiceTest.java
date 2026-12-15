@@ -6,14 +6,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
-import com.hyperdata.proms.common.exception.BusinessException;
 import com.hyperdata.proms.common.exception.IfMatchRequiredException;
 import com.hyperdata.proms.common.exception.ResourceNotFoundException;
 import com.hyperdata.proms.common.exception.StaleVersionException;
 import com.hyperdata.proms.common.response.PageResponse;
 import com.hyperdata.proms.common.security.CurrentUser;
-import com.hyperdata.proms.module.communication.client.contract.ChatClient;
-import com.hyperdata.proms.module.communication.client.dto.ChatChannelSummaryDto;
 import com.hyperdata.proms.module.identity.client.contract.UserClient;
 import com.hyperdata.proms.module.identity.client.dto.UserSummaryDto;
 import com.hyperdata.proms.module.platform.client.contract.TenantClient;
@@ -23,7 +20,6 @@ import com.hyperdata.proms.module.work.board.dto.BoardMemberCountDto;
 import com.hyperdata.proms.module.work.board.dto.BoardMemberRoleDto;
 import com.hyperdata.proms.module.work.board.dto.BoardSummaryResponse;
 import com.hyperdata.proms.module.work.board.dto.CreateBoardRequest;
-import com.hyperdata.proms.module.work.board.dto.CreateBoardTaskRequest;
 import com.hyperdata.proms.module.work.board.dto.CreateSavedViewRequest;
 import com.hyperdata.proms.module.work.board.dto.UpdateBoardRequest;
 import com.hyperdata.proms.module.work.board.entity.Board;
@@ -44,7 +40,6 @@ import com.hyperdata.proms.module.work.board.repository.WorkflowTemplateReposito
 import com.hyperdata.proms.module.work.board.repository.WorkstreamRepository;
 import com.hyperdata.proms.module.work.board.service.BoardService;
 import com.hyperdata.proms.module.work.client.contract.TaskClient;
-import com.hyperdata.proms.module.work.client.dto.TaskCreatedDto;
 import com.hyperdata.proms.module.work.client.dto.TaskMetricsDto;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -108,9 +103,6 @@ class BoardServiceTest {
 
     @Mock
     private BoardSavedViewRepository boardSavedViewRepository;
-
-    @Mock
-    private ChatClient chatClient;
 
     @Spy
     private BoardMapper boardMapper = Mappers.getMapper(BoardMapper.class);
@@ -247,119 +239,6 @@ class BoardServiceTest {
 
         assertThatThrownBy(() -> boardService.getBoardDetail(boardId, currentUser))
             .isInstanceOf(ResourceNotFoundException.class);
-    }
-
-    @Test
-    @DisplayName("GIVEN valid request WHEN createBoardTask THEN validates hierarchy and delegates to TaskFacade")
-    void givenValidRequest_whenCreateBoardTask_thenValidatesAndDelegatesToTaskFacade() {
-        UUID boardId = UUID.randomUUID();
-        UUID columnId = UUID.randomUUID();
-        UUID workstreamId = UUID.randomUUID();
-
-        Board board = new Board();
-        board.setId(boardId);
-        board.setTenantId(tenantId);
-        board.setKey("PRJ");
-        board.setStatus("active");
-        board.setOwnerId(userId);
-
-        BoardMember member = new BoardMember();
-        member.setBoardId(boardId);
-        member.setUserId(userId);
-        member.setRole("member");
-
-        BoardColumn col = new BoardColumn();
-        col.setId(columnId);
-        col.setBoardId(boardId);
-
-        Workstream ws = new Workstream();
-        ws.setId(workstreamId);
-        ws.setBoardId(boardId);
-
-        CreateBoardTaskRequest request = new CreateBoardTaskRequest(
-            "Implement JWT",
-            workstreamId,
-            columnId,
-            List.of(userId),
-            LocalDate.now().plusDays(5),
-            "high");
-
-        given(boardRepository.findActiveById(boardId)).willReturn(Optional.of(board));
-        given(boardMemberRepository.findByBoardIdAndUserId(boardId, userId)).willReturn(Optional.of(member));
-        given(boardColumnRepository.findActiveColumnById(columnId, boardId))
-            .willReturn(Optional.of(col));
-        given(workstreamRepository.findActiveWorkstreamById(workstreamId, boardId))
-            .willReturn(Optional.of(ws));
-
-        TaskCreatedDto createdDto = new TaskCreatedDto(
-            UUID.randomUUID(),
-            "PRJ-101",
-            "Implement JWT",
-            columnId,
-            workstreamId,
-            Instant.now());
-        given(taskClient.createTask(eq(boardId), any())).willReturn(createdDto);
-
-        TaskCreatedDto result = boardService.createBoardTask(boardId, currentUser, request);
-
-        assertThat(result.key()).isEqualTo("PRJ-101");
-        assertThat(result.title()).isEqualTo("Implement JWT");
-    }
-
-    @Test
-    @DisplayName("GIVEN archived board WHEN createBoardTask THEN throws BusinessException")
-    void givenArchivedBoard_whenCreateBoardTask_thenThrowsBusinessException() {
-        UUID boardId = UUID.randomUUID();
-
-        Board board = new Board();
-        board.setId(boardId);
-        board.setTenantId(tenantId);
-        board.setKey("PRJ");
-        board.setStatus("archived");
-        board.setOwnerId(userId);
-
-        CreateBoardTaskRequest request = new CreateBoardTaskRequest(
-            "Task on archived",
-            UUID.randomUUID(),
-            UUID.randomUUID(),
-            null,
-            null,
-            null);
-
-        given(boardRepository.findActiveById(boardId)).willReturn(Optional.of(board));
-
-        assertThatThrownBy(() -> boardService.createBoardTask(boardId, currentUser, request))
-            .isInstanceOf(BusinessException.class)
-            .hasMessageContaining("archived");
-    }
-
-    @Test
-    @DisplayName("GIVEN boardId WHEN getBoardChatChannels THEN delegates to ChatFacade")
-    void givenBoardId_whenGetBoardChatChannels_thenDelegatesToChatFacade() {
-        UUID boardId = UUID.randomUUID();
-
-        Board board = new Board();
-        board.setId(boardId);
-        board.setTenantId(tenantId);
-        board.setOwnerId(userId);
-
-        given(boardRepository.findActiveById(boardId)).willReturn(Optional.of(board));
-
-        ChatChannelSummaryDto channel = new ChatChannelSummaryDto(
-            UUID.randomUUID(),
-            "board",
-            boardId,
-            "general",
-            0,
-            null,
-            false,
-            false);
-        given(chatClient.listChannelsByBoardId(tenantId, boardId)).willReturn(List.of(channel));
-
-        List<ChatChannelSummaryDto> channels = boardService.getBoardChatChannels(boardId, currentUser);
-
-        assertThat(channels).hasSize(1);
-        assertThat(channels.get(0).name()).isEqualTo("general");
     }
 
     @Test
