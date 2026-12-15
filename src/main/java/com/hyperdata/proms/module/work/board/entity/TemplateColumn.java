@@ -41,5 +41,5 @@ public class TemplateColumn {
     private Integer wipLimit;
 
     @Column(name = "position", nullable = false)
-    private String position;
+    private Integer position;
 }

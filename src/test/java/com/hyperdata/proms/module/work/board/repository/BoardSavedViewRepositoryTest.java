@@ -12,12 +12,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 @DataJpaTest
+@Testcontainers
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 class BoardSavedViewRepositoryTest {
+
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
     @Autowired
     private TestEntityManager entityManager;
@@ -25,12 +35,25 @@ class BoardSavedViewRepositoryTest {
     @Autowired
     private BoardSavedViewRepository savedViewRepository;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @Test
     @DisplayName("Harus dapat menyimpan dan membaca BoardSavedView dengan konfigurasi JSONB")
     void shouldSaveAndRetrieveSavedViewWithJsonb() {
         UUID tenantId = UUID.randomUUID();
         UUID boardId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
+
+        jdbcTemplate.update(
+            "INSERT INTO platform.tenants (id, slug, name) VALUES (?, ?, ?)",
+            tenantId, "tenant-" + tenantId, "Test Tenant");
+        jdbcTemplate.update(
+            "INSERT INTO platform.users (id, idp_subject, email, full_name, password) VALUES (?, ?, ?, ?, ?)",
+            userId, "sub-" + userId, "user-" + userId + "@contoh.id", "Test User", "hash");
+        jdbcTemplate.update(
+            "INSERT INTO proms.boards (id, tenant_id, key, name, owner_id, created_by) VALUES (?, ?, ?, ?, ?, ?)",
+            boardId, tenantId, "TEST", "Test Board", userId, userId);
 
         BoardSavedView view = BoardSavedView.builder()
             .tenantId(tenantId)

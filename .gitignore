@@ -110,3 +110,7 @@ bin/
 ehthumbs.db
 Thumbs.db
 desktop.ini
+
+# Allure
+allure-results/
+allure-report/

@@ -76,7 +76,7 @@ class UserControllerTest {
 
         given(userService.getMe(any(CurrentUser.class))).willReturn(meResponse);
 
-        mockMvc.perform(get("/me"))
+        mockMvc.perform(get("/api/v1/me"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.statusCode").value(200))
             .andExpect(jsonPath("$.message").value("Data profil berhasil diambil"))

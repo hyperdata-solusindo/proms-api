@@ -70,7 +70,7 @@ class AuthControllerTest {
 
         given(authService.login(any(LoginRequest.class))).willReturn(response);
 
-        mockMvc.perform(post("/auth/login")
+        mockMvc.perform(post("/api/v1/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
             .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isOk())
@@ -94,7 +94,7 @@ class AuthControllerTest {
             currentUser, null, List.of(new SimpleGrantedAuthority("ROLE_MEMBER")));
         SecurityContextHolder.getContext().setAuthentication(auth);
 
-        mockMvc.perform(post("/auth/logout"))
+        mockMvc.perform(post("/api/v1/auth/logout"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.statusCode").value(200))
             .andExpect(jsonPath("$.message").value("Berhasil logout"))

@@ -344,7 +344,7 @@ public class BoardService {
                 col.setName(tc.getName());
                 col.setCategory(tc.getCategory());
                 col.setWipLimit(tc.getWipLimit());
-                col.setPosition(tc.getPosition());
+                col.setPosition(String.valueOf(tc.getPosition()));
                 col.setCreatedAt(Instant.now());
                 col.setUpdatedAt(Instant.now());
                 boardColumnRepository.save(col);

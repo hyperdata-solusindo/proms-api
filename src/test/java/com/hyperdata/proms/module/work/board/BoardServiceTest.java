@@ -339,7 +339,7 @@ class BoardServiceTest {
         col.setTemplate(template);
         col.setName("To do");
         col.setCategory("todo");
-        col.setPosition("0|hzzz:");
+        col.setPosition(1);
         template.getColumns().add(col);
 
         given(workflowTemplateRepository.findGlobalDefaultTemplate()).willReturn(Optional.of(template));

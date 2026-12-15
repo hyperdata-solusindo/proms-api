@@ -12,18 +12,31 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 @DataJpaTest
+@Testcontainers
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 class BoardInvitationRepositoryTest {
+
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
     @Autowired
     private TestEntityManager entityManager;
 
     @Autowired
     private BoardInvitationRepository invitationRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     @DisplayName("Harus dapat mengambil daftar invitation yang masih pending untuk sebuah board")
@@ -32,11 +45,21 @@ class BoardInvitationRepositoryTest {
         UUID boardId = UUID.randomUUID();
         UUID invitedBy = UUID.randomUUID();
 
+        jdbcTemplate.update(
+            "INSERT INTO platform.tenants (id, slug, name) VALUES (?, ?, ?)",
+            tenantId, "tenant-" + tenantId, "Test Tenant");
+        jdbcTemplate.update(
+            "INSERT INTO platform.users (id, idp_subject, email, full_name, password) VALUES (?, ?, ?, ?, ?)",
+            invitedBy, "sub-" + invitedBy, "inviter-" + invitedBy + "@contoh.id", "Inviter", "hash");
+        jdbcTemplate.update(
+            "INSERT INTO proms.boards (id, tenant_id, key, name, owner_id, created_by) VALUES (?, ?, ?, ?, ?, ?)",
+            boardId, tenantId, "TEST", "Test Board", invitedBy, invitedBy);
+
         BoardInvitation inv1 = BoardInvitation.builder()
             .tenantId(tenantId)
             .boardId(boardId)
             .email("budi@contoh.id")
-            .boardRole(BoardMemberRole.MEMBER)
+            .boardRole(BoardMemberRole.ADMIN)
             .tokenHash("hash123")
             .invitedBy(invitedBy)
             .expiresAt(Instant.now().plusSeconds(3600))
@@ -46,7 +69,7 @@ class BoardInvitationRepositoryTest {
             .tenantId(tenantId)
             .boardId(boardId)
             .email("lama@contoh.id")
-            .boardRole(BoardMemberRole.MEMBER)
+            .boardRole(BoardMemberRole.ADMIN)
             .tokenHash("hash456")
             .invitedBy(invitedBy)
             .expiresAt(Instant.now().minusSeconds(3600))

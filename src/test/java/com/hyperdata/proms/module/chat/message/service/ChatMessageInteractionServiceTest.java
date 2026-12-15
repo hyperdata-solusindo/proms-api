@@ -174,7 +174,7 @@ class ChatMessageInteractionServiceTest {
             .thenReturn(membership(true));
         when(reactionRepository.findReactionsByMessageId(tenantId, messageId)).thenReturn(List.of(r1));
         when(userClient.findSummariesByIds(any()))
-            .thenReturn(List.of(new UserSummaryDto(userId, "user@test.com", "Budi", "https://cdn/a.png")));
+            .thenReturn(List.of(new UserSummaryDto(userId, "Budi", "user@test.com", "https://cdn/a.png")));
 
         List<MessageReactionGroupResponse> groups = interactionService.getReactions(tenantId, userId, messageId);
 
