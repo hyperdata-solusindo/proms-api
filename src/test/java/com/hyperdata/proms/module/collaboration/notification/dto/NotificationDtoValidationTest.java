@@ -27,6 +27,13 @@ class NotificationDtoValidationTest {
     }
 
     @Test
+    @DisplayName("GIVEN null limit WHEN validating InboxFilterRequest THEN valid because service applies default")
+    void givenNullLimit_whenValidating_thenPasses() {
+        InboxFilterRequest request = new InboxFilterRequest(null, null, null, null, null, null, null, null);
+        assertThat(InboxFilterRequest.validator().validate(request).isValid()).isTrue();
+    }
+
+    @Test
     @DisplayName("GIVEN empty UpdateNotificationRequest WHEN validating THEN fails; explicit Optional.empty snoozedUntil passes")
     void givenUpdateNotificationRequest_whenValidating_thenChecksPresence() {
         UpdateNotificationRequest empty = new UpdateNotificationRequest(null, null, null);

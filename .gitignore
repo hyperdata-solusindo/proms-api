@@ -114,3 +114,6 @@ desktop.ini
 # Allure
 allure-results/
 allure-report/
+
+# Uploaded test files
+uploads/

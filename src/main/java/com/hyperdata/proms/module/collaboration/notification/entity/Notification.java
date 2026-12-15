@@ -68,9 +68,6 @@ public class Notification {
     @Column(name = "decision_reason")
     private String decisionReason;
 
-    @Column(name = "decided_at")
-    private Instant decidedAt;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

@@ -61,9 +61,9 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
               AND (:unreadOnly = false OR n.read_at IS NULL)
               AND (CASE WHEN :snoozed THEN n.snoozed_until > :now
                         ELSE (n.snoozed_until IS NULL OR n.snoozed_until <= :now) END)
-              AND (:q IS NULL OR n.payload->>'text' ILIKE '%' || :q || '%')
-              AND (:fromAt IS NULL OR n.created_at >= :fromAt)
-              AND (:toAt IS NULL OR n.created_at <= :toAt)
+              AND (CAST(:q AS text) IS NULL OR n.payload->>'text' ILIKE '%' || CAST(:q AS text) || '%')
+              AND (CAST(:fromAt AS timestamptz) IS NULL OR n.created_at >= CAST(:fromAt AS timestamptz))
+              AND (CAST(:toAt AS timestamptz) IS NULL OR n.created_at <= CAST(:toAt AS timestamptz))
               AND (:hasCursor = false OR (n.created_at, n.id) < (:cursorCreatedAt, :cursorId))
             ORDER BY n.created_at DESC, n.id DESC
             LIMIT :limitPlusOne

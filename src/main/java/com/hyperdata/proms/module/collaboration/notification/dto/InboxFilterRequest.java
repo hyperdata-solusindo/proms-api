@@ -32,7 +32,8 @@ public record InboxFilterRequest(
                 c -> c.predicateNullable(t -> t == null || NotificationType.FILTER_VALUES.contains(t),
                     "inbox.filter.invalid_type", "Invalid notification type filter"))
             .constraint(InboxFilterRequest::limit, "limit",
-                c -> c.predicateNullable(l -> l >= NotificationLimits.MIN_LIMIT && l <= NotificationLimits.MAX_LIMIT,
+                c -> c.predicateNullable(l -> l == null
+                    || (l >= NotificationLimits.MIN_LIMIT && l <= NotificationLimits.MAX_LIMIT),
                     "inbox.filter.invalid_limit", "Limit must be between 1 and 100"))
             .constraintOnTarget(req -> req.from() == null || req.to() == null || !req.from().isAfter(req.to()),
                 "from", "inbox.filter.invalid_date_range", "from date must not be after to date")

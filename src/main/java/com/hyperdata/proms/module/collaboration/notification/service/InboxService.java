@@ -234,7 +234,6 @@ public class InboxService {
         Instant now = Instant.now();
         notification.setDecision(request.decision());
         notification.setDecisionReason(request.reason() != null ? request.reason().trim() : null);
-        notification.setDecidedAt(now);
         if (notification.getReadAt() == null) {
             notification.setReadAt(now);
         }
