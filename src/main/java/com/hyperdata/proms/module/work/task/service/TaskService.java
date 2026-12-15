@@ -23,6 +23,8 @@ import com.hyperdata.proms.module.work.client.dto.TaskAssigneeRefDto;
 import com.hyperdata.proms.module.work.client.dto.TaskCommentCountDto;
 import com.hyperdata.proms.module.work.client.dto.TaskSubtaskCountDto;
 import com.hyperdata.proms.module.work.client.dto.TaskUserDto;
+import com.hyperdata.proms.module.work.attachment.entity.TaskAttachment;
+import com.hyperdata.proms.module.work.attachment.repository.TaskAttachmentRepository;
 import com.hyperdata.proms.module.work.comment.repository.CommentRepository;
 import com.hyperdata.proms.module.work.task.constant.TaskActivityAction;
 import com.hyperdata.proms.module.work.task.constant.TaskActivityField;
@@ -134,6 +136,7 @@ public class TaskService {
     private final TaskActivityRepository taskActivityRepository;
     private final TaskDepedencyRepository taskDependencyRepository;
     private final CommentRepository commentRepository;
+    private final TaskAttachmentRepository taskAttachmentRepository;
     private final TaskMapper taskMapper;
     private final BoardClient boardClient;
     private final UserClient userClient;
@@ -544,9 +547,11 @@ public class TaskService {
         Map<UUID, BoardSummaryDto> boards = loadBoards(boardIds);
         Map<UUID, String> columnCategories = boardClient.getColumnCategories(boardIds);
 
+        List<TaskAttachment> attachments = taskAttachmentRepository.findActiveByTaskId(taskId);
         List<UUID> assigneeIds = taskAssigneeRepository.findAssigneeUserIds(taskId);
         Set<UUID> userIds = Lookups.combineIds(
             assigneeIds,
+            Lookups.extractIds(attachments, TaskAttachment::getUploadedBy),
             task.getCreatedBy() == null ? Set.of() : Set.of(task.getCreatedBy()));
         Map<UUID, TaskUserDto> users = loadUsers(userIds);
 
@@ -569,6 +574,16 @@ public class TaskService {
             }
         }
 
+        List<TaskDetailResponse.AttachmentResponse> attachmentResponses = Lookups.map(
+            attachments,
+            att -> new TaskDetailResponse.AttachmentResponse(
+                att.getId(),
+                att.getFileName(),
+                att.getMimeType(),
+                att.getSizeBytes(),
+                users.get(att.getUploadedBy()),
+                att.getCreatedAt()));
+
         BoardSummaryDto board = boards.get(task.getBoardId());
         return taskMapper.toDetailResponse(
             task,
@@ -580,8 +595,7 @@ public class TaskService {
             subtaskResponses,
             taskMapper.toChecklistItemResponses(checklist),
             new TaskDetailResponse.DependenciesResponse(blockedBy, blocking),
-            // lampiran dimiliki modul attachment yang belum tersedia
-            List.of(),
+            attachmentResponses,
             toPermissionResponse(permission),
             task.getCreatedBy() == null ? null : users.get(task.getCreatedBy()));
     }
