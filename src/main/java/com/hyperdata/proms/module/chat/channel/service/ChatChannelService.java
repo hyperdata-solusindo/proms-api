@@ -17,6 +17,7 @@ import com.hyperdata.proms.module.chat.channel.repository.ChatChannelMemberRepos
 import com.hyperdata.proms.module.chat.channel.repository.ChatChannelRepository;
 import com.hyperdata.proms.module.workspace.client.contract.WorkspaceMemberClient;
 import com.hyperdata.proms.module.workspace.client.dto.WorkspaceMemberDto;
+import com.hyperdata.proms.module.work.client.contract.BoardClient;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -36,11 +37,23 @@ public class ChatChannelService {
     private final ChatChannelRepository channelRepository;
     private final ChatChannelMemberRepository memberRepository;
     private final WorkspaceMemberClient workspaceMemberClient;
+    private final BoardClient boardClient;
     private final ChatChannelMapper mapper;
 
     @Transactional(readOnly = true)
     public List<ChannelResponse> listChannels(UUID tenantId, UUID userId) {
         return channelRepository.findVisibleChannelsForUser(tenantId, userId)
+            .stream()
+            .map(mapper::toResponse)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ChannelResponse> listChannelsByBoard(UUID tenantId, UUID userId, UUID boardId) {
+        if (!boardClient.hasAccess(boardId, userId)) {
+            throw new ResourceNotFoundException("Board", boardId);
+        }
+        return channelRepository.findVisibleBoardChannelsForUser(tenantId, boardId, userId)
             .stream()
             .map(mapper::toResponse)
             .toList();

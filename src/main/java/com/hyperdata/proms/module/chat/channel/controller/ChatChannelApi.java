@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Tag(
     name = "Chat Channels",
@@ -29,7 +30,9 @@ public interface ChatChannelApi {
         @ApiResponse(responseCode = "401", description = "Unauthorized")
     })
     @GetMapping("/channels")
-    RestResponse<List<ChannelResponse>> listChannels();
+    RestResponse<List<ChannelResponse>> listChannels(
+        @Parameter(description = "Optional board ID filter") @RequestParam(value = "boardId", required = false)
+        UUID boardId);
 
     @Operation(summary = "Create a new chat channel")
     @ApiResponses({

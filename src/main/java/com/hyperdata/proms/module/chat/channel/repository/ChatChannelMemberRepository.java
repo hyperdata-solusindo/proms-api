@@ -7,9 +7,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
-@Repository
 public interface ChatChannelMemberRepository extends JpaRepository<ChatChannelMember, UUID> {
 
     @Query("""
@@ -21,7 +19,8 @@ public interface ChatChannelMemberRepository extends JpaRepository<ChatChannelMe
         """)
     List<ChatChannelMember> findActiveMembersByChannelId(
         @Param("channelId")
-        UUID channelId, @Param("tenantId")
+        UUID channelId,
+        @Param("tenantId")
         UUID tenantId);
 
     @Query("""

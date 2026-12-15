@@ -24,8 +24,13 @@ public class ChatChannelController implements ChatChannelApi {
     private final ChatChannelService chatChannelService;
 
     @Override
-    public RestResponse<List<ChannelResponse>> listChannels() {
+    public RestResponse<List<ChannelResponse>> listChannels(UUID boardId) {
         CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
+        if (boardId != null) {
+            return RestResponse.ok(
+                chatChannelService.listChannelsByBoard(
+                    currentUser.activeTenantId(), currentUser.userId(), boardId));
+        }
         return RestResponse.ok(
             chatChannelService.listChannels(currentUser.activeTenantId(), currentUser.userId()));
     }

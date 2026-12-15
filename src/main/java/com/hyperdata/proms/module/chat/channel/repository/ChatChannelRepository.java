@@ -7,9 +7,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
-@Repository
 public interface ChatChannelRepository extends JpaRepository<ChatChannel, UUID> {
 
     @Query("""
@@ -34,13 +32,39 @@ public interface ChatChannelRepository extends JpaRepository<ChatChannel, UUID> 
 
     @Query("""
         SELECT c FROM ChatChannel c
+        WHERE c.tenantId = :tenantId
+          AND c.boardId = :boardId
+          AND c.scope = 'board'
+          AND c.deletedAt IS NULL
+          AND c.archivedAt IS NULL
+          AND EXISTS (
+              SELECT 1 FROM ChatChannelMember m
+              WHERE m.channelId = c.id
+                AND m.tenantId = :tenantId
+                AND m.userId = :userId
+                AND m.deletedAt IS NULL
+                AND m.hiddenAt IS NULL
+          )
+        ORDER BY c.isDefault DESC, c.createdAt ASC
+        """)
+    List<ChatChannel> findVisibleBoardChannelsForUser(
+        @Param("tenantId")
+        UUID tenantId,
+        @Param("boardId")
+        UUID boardId,
+        @Param("userId")
+        UUID userId);
+
+    @Query("""
+        SELECT c FROM ChatChannel c
         WHERE c.id = :id
           AND c.tenantId = :tenantId
           AND c.deletedAt IS NULL
         """)
     Optional<ChatChannel> findActiveChannelByIdAndTenantId(
         @Param("id")
-        UUID id, @Param("tenantId")
+        UUID id,
+        @Param("tenantId")
         UUID tenantId);
 
     @Query("""
@@ -79,7 +103,9 @@ public interface ChatChannelRepository extends JpaRepository<ChatChannel, UUID> 
           AND c.slug = :slug
           AND c.deletedAt IS NULL
         """)
-    boolean existsActiveSlugInTenant(@Param("tenantId")
-    UUID tenantId, @Param("slug")
-    String slug);
+    boolean existsActiveSlugInTenant(
+        @Param("tenantId")
+        UUID tenantId,
+        @Param("slug")
+        String slug);
 }
