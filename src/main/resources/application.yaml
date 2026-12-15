@@ -30,8 +30,8 @@ spring:
       ddl-auto: none
     properties:
       hibernate:
-        format_sql: false
-        default_schema: ${DB_SCHEMA:public}
+        '[format_sql]': false
+        '[default_schema]': ${DB_SCHEMA:public}
 
   # Liquibase
   liquibase:
@@ -51,12 +51,15 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:platform_redis_pass}
       timeout: 2000ms
+  output:
+    ansi:
+      enabled: ALWAYS
 
 # Server Configuration
 server:
   port: ${SERVER_PORT:8080}
   servlet:
-    context-path: ""
+    context-path: ''
 
 # ===================================================================
 # Application Custom Configuration
@@ -101,6 +104,10 @@ app:
       capacity: 30
       refill-tokens: 30
       refill-duration: 1m
+  storage:
+    driver: ${STORAGE_DRIVER:local}
+    local-path: ${STORAGE_LOCAL_PATH:./uploads}
+    max-size-bytes: ${STORAGE_MAX_SIZE_BYTES:26214400}
 
 # ===================================================================
 # Actuator, Metrics & Observability
@@ -123,7 +130,6 @@ management:
       application: ${spring.application.name}
       environment: ${SPRING_PROFILES_ACTIVE:local}
   tracing:
-    enabled: ${OTEL_TRACING_ENABLED:true}
     sampling:
       probability: ${OTEL_SAMPLING_PROBABILITY:${OTEL_TRACING_PROBABILITY:1.0}}
     export:
@@ -143,9 +149,6 @@ management:
       deployment:
         environment: ${SPRING_PROFILES_ACTIVE:local}
   otlp:
-    tracing:
-      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
-      timeout: ${OTEL_TIMEOUT_SECONDS:2s}
     metrics:
       export:
         enabled: ${OTEL_METRICS_EXPORT_ENABLED:false}
@@ -180,16 +183,7 @@ springdoc:
 logging:
   level:
     root: INFO
-    com.hyperdata.proms: DEBUG
-    org.springframework.web: INFO
-    org.springframework.security: INFO
+    '[com.hyperdata.proms]': DEBUG
+    '[org.springframework.web]': INFO
+    '[org.springframework.security]': INFO
     liquibase: INFO
-
-# ===================================================================
-# File Storage (Driver-based via .env)
-# ===================================================================
-app:
-  storage:
-    driver: ${STORAGE_DRIVER:local}
-    local-path: ${STORAGE_LOCAL_PATH:./uploads}
-    max-size-bytes: ${STORAGE_MAX_SIZE_BYTES:26214400}
