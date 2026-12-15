@@ -88,7 +88,7 @@ public class Task {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "custom_values")
-    private String customValues;
+    private String customValues = "{}";
 
     @Column(name = "recurrence_rule_id")
     private UUID recurrenceRuleId;

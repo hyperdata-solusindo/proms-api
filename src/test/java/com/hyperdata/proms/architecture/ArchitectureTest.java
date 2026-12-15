@@ -16,6 +16,8 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Component;
@@ -23,6 +25,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RestController;
 
+@Epic("Architecture")
+@Feature("Modular Monolith Guardrails")
 @AnalyzeClasses(
     packages = "com.hyperdata.proms",
     importOptions = {ImportOption.DoNotIncludeTests.class})
