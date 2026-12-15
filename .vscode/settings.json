@@ -22,7 +22,7 @@
   "files.insertFinalNewline": true,
   "files.trimTrailingWhitespace": true,
   "[java]": {
-    "editor.defaultFormatter": "redhat.java",
+    "editor.defaultFormatter": "josevseb.google-java-format-for-vs-code",
     "editor.tabSize": 4,
     "editor.insertSpaces": true
   },
