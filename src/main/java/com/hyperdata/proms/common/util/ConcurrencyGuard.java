@@ -64,7 +64,8 @@ public final class ConcurrencyGuard {
         }
 
         Instant clientVersion = parseVersion(ifMatchHeader);
-        Instant dbVersion = currentUpdatedAt.truncatedTo(ChronoUnit.MICROS);
+        ChronoUnit precision = isEpochMillis(ifMatchHeader) ? ChronoUnit.MILLIS : ChronoUnit.MICROS;
+        Instant dbVersion = currentUpdatedAt.truncatedTo(precision);
 
         if (!dbVersion.equals(clientVersion)) {
             Object currentPayload = currentPayloadSupplier != null ? currentPayloadSupplier.get() : null;
@@ -79,6 +80,10 @@ public final class ConcurrencyGuard {
             return request.getHeader(HttpHeaders.IF_MATCH);
         }
         return null;
+    }
+
+    private static boolean isEpochMillis(String raw) {
+        return cleanHeader(raw).matches("^\\d+$");
     }
 
     private static Instant parseVersion(String raw) {
