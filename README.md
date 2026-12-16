@@ -546,6 +546,37 @@ Sebelum membuat commit atau push kode:
 ./gradlew check
 ```
 
+### Allure Test Report
+
+Hasil eksekusi test otomatis menghasilkan data report di `target/allure-results/`. Untuk membuat dan menampilkan **Allure Report** pada port **5050** dengan dynamic host (`0.0.0.0`, agar dapat diakses dari localhost maupun jaringan/WSL):
+
+1. **Generate file HTML statis terlebih dahulu:**
+   ```bash
+   allure generate target/allure-results -o target/allure-report --clean
+   ```
+
+2. **Jalankan web server untuk preview report (pilih salah satu):**
+   - **Allure CLI (langsung serve tanpa membuka browser otomatis):**
+     ```bash
+     allure serve --host 0.0.0.0 --port 5050 target/allure-results
+     ```
+   - **Python 3:**
+     ```bash
+     python3 -m http.server 5050 --bind 0.0.0.0 -d target/allure-report
+     ```
+   - **npm / Node.js (`serve` atau `http-server`):**
+     ```bash
+     npx serve target/allure-report -l tcp://0.0.0.0:5050
+     # atau menggunakan http-server:
+     npx http-server target/allure-report -a 0.0.0.0 -p 5050
+     ```
+   - **PHP:**
+     ```bash
+     php -S 0.0.0.0:5050 -t target/allure-report
+     ```
+
+   Akses report melalui browser di `http://localhost:5050` atau `http://<ip-address>:5050`.
+
 ---
 
 ## Panduan Git & Branching Strategy
