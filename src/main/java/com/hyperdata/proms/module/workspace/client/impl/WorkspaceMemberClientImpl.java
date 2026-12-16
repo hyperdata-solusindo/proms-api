@@ -25,4 +25,12 @@ public class WorkspaceMemberClientImpl implements WorkspaceMemberClient {
             .map(user -> new WorkspaceMemberDto(user.id(), user.name(), user.email(), user.avatarUrl()))
             .toList();
     }
+
+    @Override
+    public List<WorkspaceMemberDto> search(String q, UUID tenantId, int limit) {
+        return userClient.searchActiveByTenant(q, tenantId, limit)
+            .stream()
+            .map(user -> new WorkspaceMemberDto(user.id(), user.name(), user.email(), user.avatarUrl()))
+            .toList();
+    }
 }

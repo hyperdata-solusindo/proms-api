@@ -1,6 +1,7 @@
 package com.hyperdata.proms.module.work.board.repository;
 
 import com.hyperdata.proms.module.work.board.entity.Board;
+import com.hyperdata.proms.module.work.client.dto.BoardSearchHitDto;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -27,4 +28,36 @@ public interface BoardRepository extends JpaRepository<Board, UUID>, JpaSpecific
         """)
     List<Board> findActiveByIds(@Param("ids")
     Collection<UUID> ids);
+
+    @Query("""
+            SELECT b FROM Board b
+            WHERE b.ownerId = :userId
+              AND b.deletedAt IS NULL
+        """)
+    List<Board> findActiveByOwnerId(@Param("userId")
+    UUID userId);
+
+    @Query("""
+            SELECT b FROM Board b
+            WHERE b.key = :key
+              AND b.deletedAt IS NULL
+        """)
+    Optional<Board> findActiveByKey(@Param("key")
+    String key);
+
+    @Query("""
+            SELECT new com.hyperdata.proms.module.work.client.dto.BoardSearchHitDto(
+                b.id, b.key, b.name)
+            FROM Board b
+            WHERE b.id IN :boardIds
+              AND b.deletedAt IS NULL
+              AND (LOWER(b.name) LIKE LOWER(CONCAT('%', :q, '%'))
+                   OR LOWER(b.key) LIKE LOWER(CONCAT('%', :q, '%')))
+            ORDER BY b.name ASC, b.id ASC
+        """)
+    List<BoardSearchHitDto> searchActiveByQuery(
+        @Param("q")
+        String q,
+        @Param("boardIds")
+        Collection<UUID> boardIds);
 }

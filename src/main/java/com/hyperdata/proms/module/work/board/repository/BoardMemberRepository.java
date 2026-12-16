@@ -56,4 +56,11 @@ public interface BoardMemberRepository extends JpaRepository<BoardMember, UUID> 
         UUID boardId,
         @Param("tenantId")
         UUID tenantId);
+
+    @Query("""
+            SELECT bm.boardId FROM BoardMember bm
+            WHERE bm.userId = :userId
+        """)
+    List<UUID> findBoardIdsByUser(@Param("userId")
+    UUID userId);
 }

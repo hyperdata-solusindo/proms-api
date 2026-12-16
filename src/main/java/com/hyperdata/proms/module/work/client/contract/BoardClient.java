@@ -1,6 +1,7 @@
 package com.hyperdata.proms.module.work.client.contract;
 
 import com.hyperdata.proms.module.work.client.dto.BoardPermissionDto;
+import com.hyperdata.proms.module.work.client.dto.BoardSearchHitDto;
 import com.hyperdata.proms.module.work.client.dto.BoardSummaryDto;
 import com.hyperdata.proms.module.work.client.dto.BoardTaskCreationContextDto;
 import java.util.Collection;
@@ -31,4 +32,10 @@ public interface BoardClient {
     Optional<Map<String, Object>> findSavedViewFilters(UUID boardId, UUID viewId, UUID userId);
 
     Set<UUID> findMemberUserIds(UUID boardId);
+
+    Set<UUID> findAccessibleBoardIds(UUID userId);
+
+    Optional<BoardSearchHitDto> findByKey(String key);
+
+    List<BoardSearchHitDto> search(String q, Collection<UUID> boardIds, int limit);
 }

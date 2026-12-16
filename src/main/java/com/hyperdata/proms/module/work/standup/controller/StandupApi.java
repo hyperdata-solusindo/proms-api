@@ -48,6 +48,21 @@ public interface StandupApi {
     RestResponse<StandupListResponse> getStandups();
 
     @Operation(
+        summary = "Status Standup Hari Ini (deprecated)",
+        description = "Alias lama. Gunakan GET /api/v1/me/standup/today.",
+        deprecated = true)
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Status standup berhasil diambil"),
+        @ApiResponse(
+            responseCode = "401",
+            description = "Tidak terautentikasi atau token tidak valid",
+            content = @Content(schema = @Schema(implementation = RestResponse.class)))
+    })
+    @GetMapping("/standups/me/today")
+    @Deprecated
+    RestResponse<StandupTodayResponse> getToday();
+
+    @Operation(
         summary = "Status Standup Hari Ini",
         description = "Mengambil status kewajiban standup hari ini beserta laporan yang sudah dikirim (jika ada).")
     @ApiResponses({
@@ -57,8 +72,8 @@ public interface StandupApi {
             description = "Tidak terautentikasi atau token tidak valid",
             content = @Content(schema = @Schema(implementation = RestResponse.class)))
     })
-    @GetMapping("/standups/me/today")
-    RestResponse<StandupTodayResponse> getToday();
+    @GetMapping("/me/standup/today")
+    RestResponse<StandupTodayResponse> getTodayMobile();
 
     @Operation(
         summary = "Riwayat Standup Saya",

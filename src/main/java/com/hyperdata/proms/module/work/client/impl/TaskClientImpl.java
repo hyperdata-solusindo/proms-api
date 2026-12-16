@@ -10,13 +10,16 @@ import com.hyperdata.proms.module.work.client.dto.TaskBoardColumnCountDto;
 import com.hyperdata.proms.module.work.client.dto.TaskColumnCountDto;
 import com.hyperdata.proms.module.work.client.dto.TaskMetricsDto;
 import com.hyperdata.proms.module.work.client.dto.TaskRefDto;
+import com.hyperdata.proms.module.work.client.dto.TaskSearchHitDto;
 import com.hyperdata.proms.module.work.task.entity.Task;
 import com.hyperdata.proms.module.work.task.repository.TaskAssigneeRepository;
 import com.hyperdata.proms.module.work.task.repository.TaskRepository;
+import com.hyperdata.proms.module.work.task.repository.TaskSearchProjection;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -123,5 +126,48 @@ public class TaskClientImpl implements TaskClient {
                 return new TaskRefDto(task.getId(), key, task.getTitle());
             })
             .toList();
+    }
+
+    @Override
+    public List<TaskSearchHitDto> search(String q, Collection<UUID> boardIds, int limit) {
+        if (q == null || q.isBlank() || boardIds == null || boardIds.isEmpty() || limit <= 0) {
+            return List.of();
+        }
+        return taskRepository.searchActiveByQuery(q, boardIds, limit)
+            .stream()
+            .map(this::toHit)
+            .toList();
+    }
+
+    @Override
+    public Optional<TaskSearchHitDto> findByBoardAndNumber(UUID boardId, Integer number) {
+        if (boardId == null || number == null) {
+            return Optional.empty();
+        }
+        Optional<Task> task = taskRepository.findActiveByBoardAndNumber(boardId, number);
+        if (task.isEmpty()) {
+            return Optional.empty();
+        }
+        Optional<Board> board = boardRepository.findActiveByIds(Set.of(boardId))
+            .stream()
+            .findFirst();
+        if (board.isEmpty()) {
+            return Optional.empty();
+        }
+        Task found = task.get();
+        Board parent = board.get();
+        return Optional.of(new TaskSearchHitDto(
+            found.getId(),
+            parent.getKey() + "-" + found.getNumber(),
+            found.getTitle(),
+            parent.getName()));
+    }
+
+    private TaskSearchHitDto toHit(TaskSearchProjection projection) {
+        return new TaskSearchHitDto(
+            projection.getId(),
+            projection.getKey(),
+            projection.getTitle(),
+            projection.getBoardName());
     }
 }

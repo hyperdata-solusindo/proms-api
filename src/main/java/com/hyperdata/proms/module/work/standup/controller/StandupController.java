@@ -32,7 +32,13 @@ public class StandupController implements StandupApi {
     }
 
     @Override
+    @Deprecated
     public RestResponse<StandupTodayResponse> getToday() {
+        return getTodayMobile();
+    }
+
+    @Override
+    public RestResponse<StandupTodayResponse> getTodayMobile() {
         CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
         return RestResponse.ok(standupService.getToday(currentUser),
             Messages.get("standup.today.retrieved"));
