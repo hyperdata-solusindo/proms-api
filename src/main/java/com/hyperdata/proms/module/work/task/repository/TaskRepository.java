@@ -120,4 +120,27 @@ public interface TaskRepository extends JpaRepository<Task, UUID>, JpaSpecificat
         """)
     List<Task> findActiveByNumber(@Param("number")
     Integer number);
+
+    @Query(value = """
+            SELECT t.id AS "id",
+                   b.key || '-' || t.number AS "key",
+                   t.title AS "title",
+                   b.name AS "boardName",
+                   ts_rank(t.search_vector, plainto_tsquery('simple', CAST(:q AS text))) AS "rank"
+            FROM proms.tasks t
+            JOIN proms.boards b ON b.id = t.board_id
+            WHERE t.deleted_at IS NULL
+              AND b.deleted_at IS NULL
+              AND t.board_id IN (:boardIds)
+              AND t.search_vector @@ plainto_tsquery('simple', CAST(:q AS text))
+            ORDER BY "rank" DESC, t.id DESC
+            LIMIT :limit
+        """, nativeQuery = true)
+    List<TaskSearchProjection> searchActiveByQuery(
+        @Param("q")
+        String q,
+        @Param("boardIds")
+        Collection<UUID> boardIds,
+        @Param("limit")
+        int limit);
 }

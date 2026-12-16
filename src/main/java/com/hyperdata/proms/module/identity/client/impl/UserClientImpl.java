@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -90,6 +91,15 @@ public class UserClientImpl implements UserClient {
         return userRepository.findAllById(userIds)
             .stream()
             .filter(user -> user.isActive())
+            .map(user -> new UserSummaryDto(user.getId(), user.getFullName(), user.getEmail(), user.getAvatarUrl()))
+            .toList();
+    }
+
+    @Override
+    public List<UserSummaryDto> searchActiveByTenant(String q, UUID tenantId, int limit) {
+        return userRepository.searchActiveByTenant(
+            q, tenantId, TenantMemberStatus.ACTIVE, PageRequest.of(0, limit))
+            .stream()
             .map(user -> new UserSummaryDto(user.getId(), user.getFullName(), user.getEmail(), user.getAvatarUrl()))
             .toList();
     }

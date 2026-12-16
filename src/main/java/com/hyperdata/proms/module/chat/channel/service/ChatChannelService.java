@@ -1,11 +1,14 @@
 package com.hyperdata.proms.module.chat.channel.service;
 
+import com.hyperdata.proms.common.exception.DuplicateResourceException;
 import com.hyperdata.proms.common.exception.ResourceNotFoundException;
 import com.hyperdata.proms.common.util.Lookups;
+import com.hyperdata.proms.common.util.Messages;
 import com.hyperdata.proms.common.validation.YaviValidator;
 import com.hyperdata.proms.module.chat.channel.constant.ChatChannelMemberRole;
 import com.hyperdata.proms.module.chat.channel.constant.ChatChannelScope;
 import com.hyperdata.proms.module.chat.channel.constant.ChatChannelType;
+import com.hyperdata.proms.module.chat.channel.dto.AddChannelMemberRequest;
 import com.hyperdata.proms.module.chat.channel.dto.ChannelMemberResponse;
 import com.hyperdata.proms.module.chat.channel.dto.ChannelResponse;
 import com.hyperdata.proms.module.chat.channel.dto.CreateChannelRequest;
@@ -15,6 +18,7 @@ import com.hyperdata.proms.module.chat.channel.entity.ChatChannelMember;
 import com.hyperdata.proms.module.chat.channel.mapper.ChatChannelMapper;
 import com.hyperdata.proms.module.chat.channel.repository.ChatChannelMemberRepository;
 import com.hyperdata.proms.module.chat.channel.repository.ChatChannelRepository;
+import com.hyperdata.proms.module.identity.client.contract.UserClient;
 import com.hyperdata.proms.module.workspace.client.contract.WorkspaceMemberClient;
 import com.hyperdata.proms.module.workspace.client.dto.WorkspaceMemberDto;
 import com.hyperdata.proms.module.work.client.contract.BoardClient;
@@ -22,6 +26,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +42,7 @@ public class ChatChannelService {
     private final ChatChannelRepository channelRepository;
     private final ChatChannelMemberRepository memberRepository;
     private final WorkspaceMemberClient workspaceMemberClient;
+    private final UserClient userClient;
     private final BoardClient boardClient;
     private final ChatChannelMapper mapper;
 
@@ -120,6 +126,37 @@ public class ChatChannelService {
         return members.stream()
             .map(member -> mapper.toMemberResponse(member, profileMap.get(member.getUserId())))
             .toList();
+    }
+
+    @Transactional
+    public void addChannelMember(
+        UUID tenantId,
+        UUID userId,
+        UUID channelId,
+        AddChannelMemberRequest request) {
+        YaviValidator.validateAndThrow(AddChannelMemberRequest.VALIDATOR, request);
+
+        channelRepository
+            .findActiveChannelByIdAndTenantId(channelId, tenantId)
+            .orElseThrow(() -> new ResourceNotFoundException("ChatChannel", channelId));
+
+        if (!memberRepository.existsActiveMembership(channelId, userId, tenantId)) {
+            throw new ResourceNotFoundException("ChatChannelMember", channelId);
+        }
+        if (userClient.resolveUserMembership(request.userId(), Optional.of(tenantId)).isEmpty()) {
+            throw new ResourceNotFoundException("User", request.userId());
+        }
+        if (memberRepository.existsActiveMembership(channelId, request.userId(), tenantId)) {
+            throw new DuplicateResourceException(
+                Messages.get("chat.channel.member.add.duplicate"));
+        }
+
+        memberRepository.save(ChatChannelMember.builder()
+            .tenantId(tenantId)
+            .channelId(channelId)
+            .userId(request.userId())
+            .role(ChatChannelMemberRole.MEMBER)
+            .build());
     }
 
     private ChannelResponse createDirectChannel(UUID tenantId, UUID userId, UUID targetUserId) {

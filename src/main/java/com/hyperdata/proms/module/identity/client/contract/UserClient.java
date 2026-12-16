@@ -22,4 +22,6 @@ public interface UserClient {
     Map<String, UserSummaryDto> findUsersByEmails(Collection<String> emails);
 
     List<UserSummaryDto> findActiveSummariesByTenantId(UUID tenantId);
+
+    List<UserSummaryDto> searchActiveByTenant(String q, UUID tenantId, int limit);
 }

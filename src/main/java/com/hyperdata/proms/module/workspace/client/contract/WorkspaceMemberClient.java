@@ -8,4 +8,6 @@ import java.util.UUID;
 public interface WorkspaceMemberClient {
 
     List<WorkspaceMemberDto> findMembersByIds(Collection<UUID> userIds);
+
+    List<WorkspaceMemberDto> search(String q, UUID tenantId, int limit);
 }

@@ -2,6 +2,7 @@ package com.hyperdata.proms.module.chat.channel.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -14,6 +15,7 @@ import com.hyperdata.proms.common.security.CurrentUser;
 import com.hyperdata.proms.module.chat.channel.constant.ChatChannelMemberRole;
 import com.hyperdata.proms.module.chat.channel.constant.ChatChannelScope;
 import com.hyperdata.proms.module.chat.channel.constant.ChatChannelType;
+import com.hyperdata.proms.module.chat.channel.dto.AddChannelMemberRequest;
 import com.hyperdata.proms.module.chat.channel.dto.ChannelMemberResponse;
 import com.hyperdata.proms.module.chat.channel.dto.ChannelResponse;
 import com.hyperdata.proms.module.chat.channel.dto.CreateChannelRequest;
@@ -211,5 +213,22 @@ class ChatChannelControllerTest {
         mockMvc.perform(post("/api/v1/chat/channels/{channelId}/clear", channelId))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.statusCode").value(200));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/chat/channels/{channelId}/members returns 200")
+    void addChannelMember_returns200() throws Exception {
+        UUID channelId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        AddChannelMemberRequest request = new AddChannelMemberRequest(targetUserId);
+
+        mockMvc.perform(post("/api/v1/chat/channels/{channelId}/members", channelId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.statusCode").value(200));
+
+        verify(chatChannelService).addChannelMember(
+            eq(tenantId), eq(userId), eq(channelId), eq(request));
     }
 }

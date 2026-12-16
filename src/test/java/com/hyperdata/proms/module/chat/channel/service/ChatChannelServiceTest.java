@@ -7,11 +7,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.hyperdata.proms.common.exception.DuplicateResourceException;
 import com.hyperdata.proms.common.exception.ResourceNotFoundException;
 import com.hyperdata.proms.common.exception.ValidationException;
 import com.hyperdata.proms.module.chat.channel.constant.ChatChannelMemberRole;
 import com.hyperdata.proms.module.chat.channel.constant.ChatChannelScope;
 import com.hyperdata.proms.module.chat.channel.constant.ChatChannelType;
+import com.hyperdata.proms.module.chat.channel.dto.AddChannelMemberRequest;
 import com.hyperdata.proms.module.chat.channel.dto.ChannelMemberResponse;
 import com.hyperdata.proms.module.chat.channel.dto.ChannelResponse;
 import com.hyperdata.proms.module.chat.channel.dto.CreateChannelRequest;
@@ -21,6 +23,8 @@ import com.hyperdata.proms.module.chat.channel.entity.ChatChannelMember;
 import com.hyperdata.proms.module.chat.channel.mapper.ChatChannelMapper;
 import com.hyperdata.proms.module.chat.channel.repository.ChatChannelMemberRepository;
 import com.hyperdata.proms.module.chat.channel.repository.ChatChannelRepository;
+import com.hyperdata.proms.module.identity.client.contract.UserClient;
+import com.hyperdata.proms.module.identity.client.dto.UserMembershipDto;
 import com.hyperdata.proms.module.workspace.client.contract.WorkspaceMemberClient;
 import com.hyperdata.proms.module.workspace.client.dto.WorkspaceMemberDto;
 import java.time.Instant;
@@ -49,6 +53,9 @@ class ChatChannelServiceTest {
 
     @Mock
     private WorkspaceMemberClient workspaceMemberClient;
+
+    @Mock
+    private UserClient userClient;
 
     @Spy
     private ChatChannelMapper mapper = Mappers.getMapper(ChatChannelMapper.class);
@@ -245,6 +252,77 @@ class ChatChannelServiceTest {
             .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.markAsRead(tenantId, userId, channelId))
+            .isInstanceOf(ResourceNotFoundException.class);
+        verify(memberRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Given active caller and eligible user, When addChannelMember is called, Then saves MEMBER membership")
+    void addChannelMember_eligible_savesMembership() {
+        UUID channelId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        AddChannelMemberRequest request = new AddChannelMemberRequest(targetUserId);
+
+        when(channelRepository.findActiveChannelByIdAndTenantId(channelId, tenantId))
+            .thenReturn(Optional.of(ChatChannel.builder().id(channelId).tenantId(tenantId).build()));
+        when(memberRepository.existsActiveMembership(channelId, userId, tenantId)).thenReturn(true);
+        when(userClient.resolveUserMembership(targetUserId, Optional.of(tenantId)))
+            .thenReturn(Optional.of(new UserMembershipDto(tenantId, "member")));
+        when(memberRepository.existsActiveMembership(channelId, targetUserId, tenantId)).thenReturn(false);
+
+        service.addChannelMember(tenantId, userId, channelId, request);
+
+        verify(memberRepository).save(any(ChatChannelMember.class));
+    }
+
+    @Test
+    @DisplayName("Given caller not an active member, When addChannelMember is called, Then throws ResourceNotFoundException")
+    void addChannelMember_callerNotMember_throws404() {
+        UUID channelId = UUID.randomUUID();
+        AddChannelMemberRequest request = new AddChannelMemberRequest(UUID.randomUUID());
+
+        when(channelRepository.findActiveChannelByIdAndTenantId(channelId, tenantId))
+            .thenReturn(Optional.of(ChatChannel.builder().id(channelId).tenantId(tenantId).build()));
+        when(memberRepository.existsActiveMembership(channelId, userId, tenantId)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.addChannelMember(tenantId, userId, channelId, request))
+            .isInstanceOf(ResourceNotFoundException.class);
+        verify(memberRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Given target already active, When addChannelMember is called, Then throws DuplicateResourceException")
+    void addChannelMember_duplicate_throws409() {
+        UUID channelId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        AddChannelMemberRequest request = new AddChannelMemberRequest(targetUserId);
+
+        when(channelRepository.findActiveChannelByIdAndTenantId(channelId, tenantId))
+            .thenReturn(Optional.of(ChatChannel.builder().id(channelId).tenantId(tenantId).build()));
+        when(memberRepository.existsActiveMembership(channelId, userId, tenantId)).thenReturn(true);
+        when(userClient.resolveUserMembership(targetUserId, Optional.of(tenantId)))
+            .thenReturn(Optional.of(new UserMembershipDto(tenantId, "member")));
+        when(memberRepository.existsActiveMembership(channelId, targetUserId, tenantId)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.addChannelMember(tenantId, userId, channelId, request))
+            .isInstanceOf(DuplicateResourceException.class);
+        verify(memberRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Given target from another tenant, When addChannelMember is called, Then throws ResourceNotFoundException")
+    void addChannelMember_crossTenantTarget_throws404() {
+        UUID channelId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        AddChannelMemberRequest request = new AddChannelMemberRequest(targetUserId);
+
+        when(channelRepository.findActiveChannelByIdAndTenantId(channelId, tenantId))
+            .thenReturn(Optional.of(ChatChannel.builder().id(channelId).tenantId(tenantId).build()));
+        when(memberRepository.existsActiveMembership(channelId, userId, tenantId)).thenReturn(true);
+        when(userClient.resolveUserMembership(targetUserId, Optional.of(tenantId)))
+            .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.addChannelMember(tenantId, userId, channelId, request))
             .isInstanceOf(ResourceNotFoundException.class);
         verify(memberRepository, never()).save(any());
     }

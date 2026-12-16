@@ -104,6 +104,9 @@ app:
       capacity: 30
       refill-tokens: 30
       refill-duration: 1m
+  broadcasting:
+    key: ${PUSHER_APP_KEY:proms-local-key}
+    secret: ${PUSHER_APP_SECRET:proms-local-secret}
   storage:
     driver: ${STORAGE_DRIVER:local}
     local-path: ${STORAGE_LOCAL_PATH:./uploads}

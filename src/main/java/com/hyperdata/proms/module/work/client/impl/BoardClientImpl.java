@@ -19,10 +19,12 @@ import com.hyperdata.proms.module.work.board.repository.BoardSavedViewRepository
 import com.hyperdata.proms.module.work.board.repository.WorkstreamRepository;
 import com.hyperdata.proms.module.work.client.contract.BoardClient;
 import com.hyperdata.proms.module.work.client.dto.BoardPermissionDto;
+import com.hyperdata.proms.module.work.client.dto.BoardSearchHitDto;
 import com.hyperdata.proms.module.work.client.dto.BoardSummaryDto;
 import com.hyperdata.proms.module.work.client.dto.BoardTaskCreationContextDto;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -226,5 +228,44 @@ public class BoardClientImpl implements BoardClient {
             .collect(Collectors.toSet());
         boardRepository.findActiveById(boardId).ifPresent(b -> userIds.add(b.getOwnerId()));
         return userIds;
+    }
+
+    @Override
+    public Set<UUID> findAccessibleBoardIds(UUID userId) {
+        if (userId == null) {
+            return Set.of();
+        }
+        Set<UUID> candidateIds = new LinkedHashSet<>(boardMemberRepository.findBoardIdsByUser(userId));
+        boardRepository.findActiveByOwnerId(userId)
+            .stream()
+            .map(Board::getId)
+            .forEach(candidateIds::add);
+        if (candidateIds.isEmpty()) {
+            return Set.of();
+        }
+        return boardRepository.findActiveByIds(candidateIds)
+            .stream()
+            .map(Board::getId)
+            .collect(Collectors.toSet());
+    }
+
+    @Override
+    public Optional<BoardSearchHitDto> findByKey(String key) {
+        if (key == null || key.isBlank()) {
+            return Optional.empty();
+        }
+        return boardRepository.findActiveByKey(key)
+            .map(board -> new BoardSearchHitDto(board.getId(), board.getKey(), board.getName()));
+    }
+
+    @Override
+    public List<BoardSearchHitDto> search(String q, Collection<UUID> boardIds, int limit) {
+        if (q == null || q.isBlank() || boardIds == null || boardIds.isEmpty() || limit <= 0) {
+            return List.of();
+        }
+        return boardRepository.searchActiveByQuery(q, boardIds)
+            .stream()
+            .limit(limit)
+            .toList();
     }
 }

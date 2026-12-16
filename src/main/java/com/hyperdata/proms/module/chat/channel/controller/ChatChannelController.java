@@ -3,6 +3,8 @@ package com.hyperdata.proms.module.chat.channel.controller;
 import com.hyperdata.proms.common.response.RestResponse;
 import com.hyperdata.proms.common.security.CurrentUser;
 import com.hyperdata.proms.common.security.SecurityContextHelper;
+import com.hyperdata.proms.common.util.Messages;
+import com.hyperdata.proms.module.chat.channel.dto.AddChannelMemberRequest;
 import com.hyperdata.proms.module.chat.channel.dto.ChannelMemberResponse;
 import com.hyperdata.proms.module.chat.channel.dto.ChannelResponse;
 import com.hyperdata.proms.module.chat.channel.dto.CreateChannelRequest;
@@ -56,6 +58,14 @@ public class ChatChannelController implements ChatChannelApi {
         CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
         return RestResponse.ok(
             chatChannelService.listChannelMembers(currentUser.activeTenantId(), channelId));
+    }
+
+    @Override
+    public RestResponse<Void> addChannelMember(UUID channelId, AddChannelMemberRequest request) {
+        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
+        chatChannelService.addChannelMember(
+            currentUser.activeTenantId(), currentUser.userId(), channelId, request);
+        return RestResponse.ok(null, Messages.get("chat.channel.member.add.success"));
     }
 
     @Override
