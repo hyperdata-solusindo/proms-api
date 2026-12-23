@@ -24,8 +24,12 @@ public record TaskDetailResponse(
     String boardName,
     @Schema(description = "UUID workstream", example = "0193a1f2-7c4e-7b8a-9d10-2f3e4a5b6c7d")
     UUID workstreamId,
+    @Schema(description = "Nama workstream", example = "Backend API")
+    String workstreamName,
     @Schema(description = "UUID kolom saat ini", example = "0193a1f2-7c4e-7b8a-9d10-2f3e4a5b6c80")
     UUID columnId,
+    @Schema(description = "Nama kolom saat ini", example = "In Progress")
+    String columnName,
     @Schema(description = "Kategori kolom", example = TaskCategory.IN_PROGRESS)
     String category,
     @Schema(description = "UUID task induk bila ini subtask")
@@ -46,6 +50,8 @@ public record TaskDetailResponse(
     int daysLate,
     @Schema(description = "UUID milestone")
     UUID milestoneId,
+    @Schema(description = "Nama milestone", example = "Phase 1 Launch")
+    String milestoneName,
     @Schema(description = "Task sedang blocked", example = "false")
     boolean isBlocked,
     @Schema(description = "Alasan blocked", example = "Menunggu suplai sensor")

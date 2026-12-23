@@ -12,10 +12,13 @@ import com.hyperdata.proms.module.work.board.entity.Board;
 import com.hyperdata.proms.module.work.board.entity.BoardColumn;
 import com.hyperdata.proms.module.work.board.entity.BoardMember;
 import com.hyperdata.proms.module.work.board.entity.BoardSavedView;
+import com.hyperdata.proms.module.work.board.entity.Milestone;
+import com.hyperdata.proms.module.work.board.entity.Workstream;
 import com.hyperdata.proms.module.work.board.repository.BoardColumnRepository;
 import com.hyperdata.proms.module.work.board.repository.BoardMemberRepository;
 import com.hyperdata.proms.module.work.board.repository.BoardRepository;
 import com.hyperdata.proms.module.work.board.repository.BoardSavedViewRepository;
+import com.hyperdata.proms.module.work.board.repository.MilestoneRepository;
 import com.hyperdata.proms.module.work.board.repository.WorkstreamRepository;
 import com.hyperdata.proms.module.work.client.contract.BoardClient;
 import com.hyperdata.proms.module.work.client.dto.BoardPermissionDto;
@@ -45,6 +48,7 @@ public class BoardClientImpl implements BoardClient {
     private final BoardMemberRepository boardMemberRepository;
     private final BoardColumnRepository boardColumnRepository;
     private final WorkstreamRepository workstreamRepository;
+    private final MilestoneRepository milestoneRepository;
     private final BoardSavedViewRepository boardSavedViewRepository;
 
     @Override
@@ -158,6 +162,39 @@ public class BoardClientImpl implements BoardClient {
             boardColumnRepository.findActiveColumnsByBoardIds(boardIds),
             BoardColumn::getId,
             BoardColumn::getCategory);
+    }
+
+    @Override
+    public Map<UUID, String> getColumnNames(Collection<UUID> boardIds) {
+        if (boardIds == null || boardIds.isEmpty()) {
+            return Map.of();
+        }
+        return Lookups.toMap(
+            boardColumnRepository.findActiveColumnsByBoardIds(boardIds),
+            BoardColumn::getId,
+            BoardColumn::getName);
+    }
+
+    @Override
+    public Map<UUID, String> getWorkstreamNames(Collection<UUID> boardIds) {
+        if (boardIds == null || boardIds.isEmpty()) {
+            return Map.of();
+        }
+        return Lookups.toMap(
+            workstreamRepository.findActiveWorkstreamsByBoardIds(boardIds),
+            Workstream::getId,
+            Workstream::getName);
+    }
+
+    @Override
+    public Map<UUID, String> getMilestoneNames(Collection<UUID> boardIds) {
+        if (boardIds == null || boardIds.isEmpty()) {
+            return Map.of();
+        }
+        return Lookups.toMap(
+            milestoneRepository.findActiveMilestonesByBoardIds(boardIds),
+            Milestone::getId,
+            Milestone::getName);
     }
 
     @Override

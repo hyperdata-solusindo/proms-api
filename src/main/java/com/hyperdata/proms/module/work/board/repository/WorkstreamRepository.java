@@ -1,6 +1,7 @@
 package com.hyperdata.proms.module.work.board.repository;
 
 import com.hyperdata.proms.module.work.board.entity.Workstream;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +19,14 @@ public interface WorkstreamRepository extends JpaRepository<Workstream, UUID> {
         """)
     List<Workstream> findActiveWorkstreamsByBoardId(@Param("boardId")
     UUID boardId);
+
+    @Query("""
+            SELECT w FROM Workstream w
+            WHERE w.boardId IN :boardIds
+              AND w.deletedAt IS NULL
+        """)
+    List<Workstream> findActiveWorkstreamsByBoardIds(@Param("boardIds")
+    Collection<UUID> boardIds);
 
     @Query("""
             SELECT w FROM Workstream w

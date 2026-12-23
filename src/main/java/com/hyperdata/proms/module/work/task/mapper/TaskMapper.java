@@ -69,11 +69,11 @@ public interface TaskMapper {
     @Mapping(target = "createdBy", source = "creator")
     @Mapping(target = "createdAt", source = "task.createdAt")
     @Mapping(target = "version", source = "task.updatedAt")
-    TaskDetailResponse toDetailResponse(Task task, String key, String boardName, String category, LocalDate today,
-        List<TaskUserDto> assignees, List<TaskDetailResponse.SubtaskResponse> subtasks,
-        List<TaskDetailResponse.ChecklistItemResponse> checklist, TaskDetailResponse.DependenciesResponse dependencies,
-        List<TaskDetailResponse.AttachmentResponse> attachments, TaskDetailResponse.TaskPermissionResponse permissions,
-        TaskUserDto creator);
+    TaskDetailResponse toDetailResponse(Task task, String key, String boardName, String workstreamName,
+        String columnName, String category, String milestoneName, LocalDate today, List<TaskUserDto> assignees,
+        List<TaskDetailResponse.SubtaskResponse> subtasks, List<TaskDetailResponse.ChecklistItemResponse> checklist,
+        TaskDetailResponse.DependenciesResponse dependencies, List<TaskDetailResponse.AttachmentResponse> attachments,
+        TaskDetailResponse.TaskPermissionResponse permissions, TaskUserDto creator);
 
     /** Subtask dianggap selesai bila {@code completedAt} terisi (diisi trigger saat masuk kolom done). */
     @Mapping(target = "id", source = "subtask.id")

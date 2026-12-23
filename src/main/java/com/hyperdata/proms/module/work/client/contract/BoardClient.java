@@ -27,6 +27,12 @@ public interface BoardClient {
 
     Map<UUID, String> getColumnCategories(Collection<UUID> boardIds);
 
+    Map<UUID, String> getColumnNames(Collection<UUID> boardIds);
+
+    Map<UUID, String> getWorkstreamNames(Collection<UUID> boardIds);
+
+    Map<UUID, String> getMilestoneNames(Collection<UUID> boardIds);
+
     BoardTaskCreationContextDto resolveTaskCreationContext(UUID boardId, UUID userId, UUID workstreamId, UUID columnId);
 
     Optional<Map<String, Object>> findSavedViewFilters(UUID boardId, UUID viewId, UUID userId);

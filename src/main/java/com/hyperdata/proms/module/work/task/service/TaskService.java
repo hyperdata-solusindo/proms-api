@@ -546,6 +546,13 @@ public class TaskService {
             Lookups.extractIds(relatedTasks.values(), Task::getBoardId));
         Map<UUID, BoardSummaryDto> boards = loadBoards(boardIds);
         Map<UUID, String> columnCategories = boardClient.getColumnCategories(boardIds);
+        Map<UUID, String> columnNames = boardClient.getColumnNames(boardIds);
+        Map<UUID, String> workstreamNames = task.getWorkstreamId() == null
+            ? Map.of()
+            : boardClient.getWorkstreamNames(Set.of(task.getBoardId()));
+        Map<UUID, String> milestoneNames = task.getMilestoneId() == null
+            ? Map.of()
+            : boardClient.getMilestoneNames(Set.of(task.getBoardId()));
 
         List<TaskAttachment> attachments = taskAttachmentRepository.findActiveByTaskId(taskId);
         List<UUID> assigneeIds = taskAssigneeRepository.findAssigneeUserIds(taskId);
@@ -589,7 +596,10 @@ public class TaskService {
             task,
             taskKey(boards, task),
             board != null ? board.name() : null,
+            task.getWorkstreamId() == null ? null : workstreamNames.get(task.getWorkstreamId()),
+            columnNames.get(task.getColumnId()),
             columnCategories.get(task.getColumnId()),
+            task.getMilestoneId() == null ? null : milestoneNames.get(task.getMilestoneId()),
             today,
             Lookups.map(assigneeIds, users::get).stream().filter(Objects::nonNull).toList(),
             subtaskResponses,

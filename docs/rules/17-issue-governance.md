@@ -26,9 +26,14 @@ Every issue MUST carry appropriate labels from the repository taxonomy:
 
 ---
 
-## 3. Mandatory Issue Structure
+## 3. Mandatory Issue Structure (2-Tier Depth)
 
-Every issue body MUST include these sections in order:
+To keep governance auditable without slowing down small changes, issue body depth follows two tiers:
+
+- **Tier 1 — Full (Epics, Features/Stories, Breaking Changes, Security)**: MUST include all sections below in full detail, including BDD acceptance criteria and native GitHub relationships.
+- **Tier 2 — Lightweight (Minor/Additive Enhancements, Small Bug Fixes, Docs)**: Uses the same section skeleton, kept concise (1–2 lines or bullets per section). `Dependencies` and collapsible API `<details>` comments may be omitted when not applicable.
+
+### Section Order
 
 1. **`## Context / Problem`**
    - **`**Business Outcome:**`** 1–2 sentences explaining the business or user value.
@@ -41,7 +46,7 @@ Every issue body MUST include these sections in order:
    - **Domain / Module**: Target package (`com.hyperdata.proms.module.<domain>.<feature>`).
    - **API Endpoints**: Full `/api/v1/...` paths.
    - **Database / Liquibase**: Tables, columns, UUIDv7, and RLS policies.
-4. **`## Dependencies`**
+4. **`## Dependencies`** *(optional for Tier 2 if none)*
    - `Blocked by:` `#id` (or `—`)
    - `Blocks:` `#id` (or `—`)
 5. **`## Acceptance Criteria`**
