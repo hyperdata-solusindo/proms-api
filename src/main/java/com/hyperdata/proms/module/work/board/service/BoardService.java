@@ -35,7 +35,9 @@ import com.hyperdata.proms.module.work.board.dto.BoardUserDto;
 import com.hyperdata.proms.module.work.board.dto.CreateBoardRequest;
 import com.hyperdata.proms.module.work.board.dto.InviteBoardMembersRequest;
 import com.hyperdata.proms.module.work.board.dto.InviteItemResultDto;
+import com.hyperdata.proms.module.work.board.dto.MilestoneOptionResponse;
 import com.hyperdata.proms.module.work.board.dto.PendingInvitationDto;
+import com.hyperdata.proms.module.work.board.dto.WorkstreamOptionResponse;
 import com.hyperdata.proms.module.work.board.dto.SavedViewResponse;
 import com.hyperdata.proms.module.work.board.dto.CreateSavedViewRequest;
 import com.hyperdata.proms.module.work.board.dto.UpdateBoardMemberRequest;
@@ -57,6 +59,7 @@ import com.hyperdata.proms.module.work.board.repository.BoardMemberRepository;
 import com.hyperdata.proms.module.work.board.repository.BoardMemberWorkstreamRepository;
 import com.hyperdata.proms.module.work.board.repository.BoardRepository;
 import com.hyperdata.proms.module.work.board.repository.BoardSavedViewRepository;
+import com.hyperdata.proms.module.work.board.repository.MilestoneRepository;
 import com.hyperdata.proms.module.work.board.repository.WorkflowTemplateRepository;
 import com.hyperdata.proms.module.work.board.repository.WorkstreamRepository;
 import com.hyperdata.proms.module.work.board.repository.spec.BoardSpecs;
@@ -94,6 +97,7 @@ public class BoardService {
     private final BoardMemberRepository boardMemberRepository;
     private final BoardColumnRepository boardColumnRepository;
     private final WorkstreamRepository workstreamRepository;
+    private final MilestoneRepository milestoneRepository;
     private final WorkflowTemplateRepository workflowTemplateRepository;
     private final BoardInvitationRepository boardInvitationRepository;
     private final BoardMemberWorkstreamRepository boardMemberWorkstreamRepository;
@@ -746,6 +750,22 @@ public class BoardService {
         List<BoardSavedView> views = boardSavedViewRepository.findByTenantIdAndBoardIdAndUserId(
             user.activeTenantId(), boardId, user.userId());
         return views.stream().map(boardMapper::toSavedViewResponse).toList();
+    }
+
+    public List<WorkstreamOptionResponse> getBoardWorkstreams(CurrentUser user, UUID boardId) {
+        checkBoardAccess(boardId, user);
+        return workstreamRepository.findActiveWorkstreamsByBoardId(boardId)
+            .stream()
+            .map(w -> new WorkstreamOptionResponse(w.getId(), w.getName(), w.getColor(), w.getPosition()))
+            .toList();
+    }
+
+    public List<MilestoneOptionResponse> getBoardMilestones(CurrentUser user, UUID boardId) {
+        checkBoardAccess(boardId, user);
+        return milestoneRepository.findActiveMilestonesByBoardIds(Set.of(boardId))
+            .stream()
+            .map(m -> new MilestoneOptionResponse(m.getId(), m.getName()))
+            .toList();
     }
 
     @Transactional
