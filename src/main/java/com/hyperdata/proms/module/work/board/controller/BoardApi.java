@@ -13,6 +13,8 @@ import com.hyperdata.proms.module.work.board.dto.BoardMemberListResponse;
 import com.hyperdata.proms.module.work.board.dto.BoardSummaryResponse;
 import com.hyperdata.proms.module.work.board.dto.CreateBoardRequest;
 import com.hyperdata.proms.module.work.board.dto.CreateSavedViewRequest;
+import com.hyperdata.proms.module.work.board.dto.MilestoneOptionResponse;
+import com.hyperdata.proms.module.work.board.dto.WorkstreamOptionResponse;
 import com.hyperdata.proms.module.work.board.dto.InviteBoardMembersRequest;
 import com.hyperdata.proms.module.work.board.dto.SavedViewResponse;
 import com.hyperdata.proms.module.work.board.dto.UpdateBoardMemberRequest;
@@ -212,4 +214,22 @@ public interface BoardApi {
         UUID idempotencyKey,
         @RequestBody
         CreateSavedViewRequest request);
+
+    @Operation(
+        summary = "Daftar Workstream Board",
+        description = "Mengambil opsi ringkas daftar workstream aktif pada board untuk selectbox")
+    @GetMapping("/{boardId}/workstreams")
+    RestResponse<List<WorkstreamOptionResponse>> getBoardWorkstreams(
+        @Parameter(description = "UUID Board", required = true)
+        @PathVariable("boardId")
+        UUID boardId);
+
+    @Operation(
+        summary = "Daftar Milestone Board",
+        description = "Mengambil opsi ringkas daftar milestone aktif pada board untuk selectbox")
+    @GetMapping("/{boardId}/milestones")
+    RestResponse<List<MilestoneOptionResponse>> getBoardMilestones(
+        @Parameter(description = "UUID Board", required = true)
+        @PathVariable("boardId")
+        UUID boardId);
 }

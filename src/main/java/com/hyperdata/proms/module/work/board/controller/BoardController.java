@@ -14,6 +14,8 @@ import com.hyperdata.proms.module.work.board.dto.BoardMemberListResponse;
 import com.hyperdata.proms.module.work.board.dto.BoardSummaryResponse;
 import com.hyperdata.proms.module.work.board.dto.CreateBoardRequest;
 import com.hyperdata.proms.module.work.board.dto.CreateSavedViewRequest;
+import com.hyperdata.proms.module.work.board.dto.MilestoneOptionResponse;
+import com.hyperdata.proms.module.work.board.dto.WorkstreamOptionResponse;
 import com.hyperdata.proms.module.work.board.dto.InviteBoardMembersRequest;
 import com.hyperdata.proms.module.work.board.dto.SavedViewResponse;
 import com.hyperdata.proms.module.work.board.dto.UpdateBoardMemberRequest;
@@ -130,5 +132,19 @@ public class BoardController implements BoardApi {
         CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
         SavedViewResponse response = boardService.createSavedView(currentUser, boardId, request);
         return RestResponse.created(response, "Saved view berhasil dibuat");
+    }
+
+    @Override
+    public RestResponse<List<WorkstreamOptionResponse>> getBoardWorkstreams(UUID boardId) {
+        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
+        return RestResponse.ok(boardService.getBoardWorkstreams(currentUser, boardId),
+            "Berhasil mengambil daftar workstream");
+    }
+
+    @Override
+    public RestResponse<List<MilestoneOptionResponse>> getBoardMilestones(UUID boardId) {
+        CurrentUser currentUser = SecurityContextHelper.getRequiredCurrentUser();
+        return RestResponse.ok(boardService.getBoardMilestones(currentUser, boardId),
+            "Berhasil mengambil daftar milestone");
     }
 }
